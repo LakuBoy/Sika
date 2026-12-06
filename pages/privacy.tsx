@@ -156,6 +156,13 @@ export default function Privacy() {
             use. Your browser also stores your currency, low-data and light or dark choices. Our app includes no
             advertising or analytics tracking.
           </Text>
+          <Text mt={2}>
+            So the app can open without signal, it keeps its own files and the pages you open in your browser (a
+            service worker). If you choose &quot;Save this area&quot;, the list of places in that area is also kept on
+            your device, and so are your saved places and lists while you are signed in. These copies stay on your
+            device only. Signing out removes the copy of your saved places and lists, and &quot;Offline&quot; in the
+            list has a button to delete the saved areas too. Clearing the site data in your browser removes everything.
+          </Text>
         </Section>
 
         <Section title="Services we rely on">
