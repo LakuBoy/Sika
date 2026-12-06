@@ -1,6 +1,6 @@
 // GET /api/lookup?ids=node/1,way/2 : the places in a shared trip link.
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { schemas } from '../../lib/community';
+import { schemas } from '../../lib/community-schemas';
 import { cached, lookupPlaces } from '../../lib/osm';
 import { MAX_DAYS, SLOTS } from '../../lib/trip';
 

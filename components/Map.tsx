@@ -45,11 +45,16 @@ function Reporter({ onBounds }: { onBounds: (bounds: Bounds) => void }) {
 }
 
 // Moves the map when the page asks (search result, location) or when a place is chosen.
-function Mover({ view, selected, bottomPad }: { view: View; selected: Place | null; bottomPad: number }) {
+function Mover({ view, selected, bottomPad, still }: { view: View; selected: Place | null; bottomPad: number; still?: boolean }) {
   const map = useMap();
   useEffect(() => {
     if (!view.nonce) return;
-    if (view.bbox) map.flyToBounds([[view.bbox[0], view.bbox[2]], [view.bbox[1], view.bbox[3]]], { maxZoom: 16 });
+    // Flying downloads map images along the way, so low-data mode jumps instead.
+    if (view.bbox) {
+      const box: L.LatLngBoundsLiteral = [[view.bbox[0], view.bbox[2]], [view.bbox[1], view.bbox[3]]];
+      if (still) map.fitBounds(box, { maxZoom: 16, animate: false });
+      else map.flyToBounds(box, { maxZoom: 16 });
+    } else if (still) map.setView(view.center, view.zoom ?? 15, { animate: false });
     else map.flyTo(view.center, view.zoom ?? 15);
   }, [view.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -121,13 +126,17 @@ interface Props<P extends Place> extends PinsProps<P> {
   userPos?: LatLng | null;
   bottomPad?: number;
   showZoom?: boolean;
+  still?: boolean; // low-data mode: no animations
 }
 
 export default function Map<P extends Place = ListPlace>({
-  view, places, selected, onSelect, onBounds, dark, userPos, bottomPad = 0, showZoom = true,
+  view, places, selected, onSelect, onBounds, dark, userPos, bottomPad = 0, showZoom = true, still,
 }: Props<P>) {
   return (
-    <MapContainer center={view.center} zoom={view.zoom} style={{ height: '100%', width: '100%' }} zoomControl={false}>
+    <MapContainer
+      center={view.center} zoom={view.zoom} style={{ height: '100%', width: '100%' }} zoomControl={false}
+      zoomAnimation={!still} fadeAnimation={!still} markerZoomAnimation={!still}
+    >
       <TileLayer
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -136,7 +145,7 @@ export default function Map<P extends Place = ListPlace>({
       {showZoom && <ZoomControl position="bottomright" />}
       <Theme dark={dark} />
       <Reporter onBounds={onBounds} />
-      <Mover view={view} selected={selected} bottomPad={bottomPad} />
+      <Mover view={view} selected={selected} bottomPad={bottomPad} still={still} />
       <Pins places={places} selected={selected} onSelect={onSelect} />
       {userPos && (
         <CircleMarker center={userPos} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2b6cb0', fillOpacity: 1 }} />

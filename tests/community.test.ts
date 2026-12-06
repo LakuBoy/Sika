@@ -1,7 +1,8 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { aspectsFor, aspectsOf, confirmedFacts, publicName, schemas, timeAgo } from '../lib/community';
+import { aspectsFor, aspectsOf, confirmedFacts, publicName, timeAgo } from '../lib/community';
+import { schemas } from '../lib/community-schemas';
 import { withoutTokens } from '../lib/server/accounts';
 import { findOrphans, isAdminEmail } from '../lib/server/admin-rules';
 import { fetchWithRetry, readBody, sameOrigin } from '../lib/server/http';

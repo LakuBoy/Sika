@@ -1,4 +1,5 @@
-import { HIDE_AFTER_REPORTS, publicName, schemas } from '../../../lib/community';
+import { HIDE_AFTER_REPORTS, publicName } from '../../../lib/community';
+import { schemas } from '../../../lib/community-schemas';
 import type { Reports } from '../../../lib/types';
 import { ApiError, parse, route } from '../../../lib/server/api';
 import { sql, type Row } from '../../../lib/server/db';

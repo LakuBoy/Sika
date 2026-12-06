@@ -1,5 +1,6 @@
 // A person's saved places and lists.
-import { MAX_SAVED, type schemas } from '../community';
+import { MAX_SAVED } from '../community';
+import { type schemas } from '../community-schemas';
 import type { z } from 'zod';
 import type { SavedList } from '../types';
 import { ApiError } from './http';

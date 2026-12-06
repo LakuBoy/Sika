@@ -1,4 +1,5 @@
-import { MAX_PHOTOS, MAX_UPLOAD_BYTES, schemas } from '../../../lib/community';
+import { MAX_PHOTOS, MAX_UPLOAD_BYTES } from '../../../lib/community';
+import { schemas } from '../../../lib/community-schemas';
 import { ApiError, limit, parse, route } from '../../../lib/server/api';
 import { sql } from '../../../lib/server/db';
 import { readBody } from '../../../lib/server/http';

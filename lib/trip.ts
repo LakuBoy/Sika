@@ -1,6 +1,4 @@
 // Trip planner. The model reads the request. Everything else here is plain rules on real places.
-import { z } from 'zod';
-import { areaOf, unchecked, words } from './ask';
 import { distanceKm } from './geo';
 import { openStatus } from './hours';
 import type { Place } from './types';
@@ -38,12 +36,6 @@ export interface TripRequest {
   cannotCheck: string[];
 }
 
-export const tripShape = z.object({
-  area: z.string().nullable(),
-  interests: z.array(z.string()),
-  cannotCheck: z.array(z.string()),
-});
-
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 // Read from the words themselves: a model is not needed to count.
@@ -54,25 +46,6 @@ export function daysIn(question: string): number | null {
   if (/\bweekend\b/.test(q)) return 2;
   if (/\b(a|one) week\b/.test(q)) return 7;
   return null;
-}
-
-export function cleanTrip(raw: unknown, question: string): TripRequest | null {
-  const parsed = tripShape.safeParse(raw);
-  if (!parsed.success) return null;
-  const askedDays = Math.max(daysIn(question) ?? 1, 1);
-  const area = areaOf(parsed.data.area);
-  const interests = INTERESTS.filter((i) => parsed.data.interests.includes(i.id) || i.asked.test(question)).map((i) => i.id);
-  // Not wishes: the number of days, the area, and what was understood as an interest.
-  const understood = (entry: string) => /\bdays?\b|weekend/.test(entry)
-    || (area && words(area).includes(entry))
-    || INTERESTS.some((i) => interests.includes(i.id) && (i.asked.test(entry) || entry === i.id));
-  return {
-    area,
-    days: Math.min(askedDays, MAX_DAYS),
-    askedDays,
-    interests,
-    cannotCheck: unchecked(parsed.data.cannotCheck, question, []).filter((e) => !understood(e)),
-  };
 }
 
 export const SLOTS = [

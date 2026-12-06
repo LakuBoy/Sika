@@ -1,21 +1,24 @@
 import { Box, Flex, IconButton, useColorMode } from '@chakra-ui/react';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BiCurrentLocation } from 'react-icons/bi';
 import { AskBar, useAsk } from '../components/ask';
 import BottomSheet, { type Snap } from '../components/BottomSheet';
 import Header from '../components/Header';
 import List, { type Filters, type LoadStatus } from '../components/List';
+import { NoMap } from '../components/low-data';
 import type MapView from '../components/Map';
 import type { Bounds, LatLng, View } from '../components/Map';
 import PlaceView from '../components/PlaceView';
+import { boundsForView, zoomFor } from '../lib/area';
 import { rankForAsk } from '../lib/ask';
 import { LOCAL_FACTS } from '../lib/community';
 import { useSummaries } from '../lib/community-client';
 import { distanceKm } from '../lib/geo';
 import { useCurrency, useNow, useRates } from '../lib/hooks';
 import { openStatus } from '../lib/hours';
+import { useLowData } from '../lib/low-data';
 import { parseCharge } from '../lib/money';
 import type { SearchResult } from '../lib/osm';
 import type { Category, ListPlace, Place } from '../lib/types';
@@ -58,6 +61,27 @@ export default function Home() {
   const now = useNow();
   const toggleFilter = useCallback((id: string) => setFilters((f) => ({ ...f, [id]: !f[id] })), []);
   const clearFilters = useCallback(() => setFilters({}), []);
+
+  // In low-data mode the map is downloaded only when asked for. null: not known yet.
+  const { low } = useLowData();
+  const [mapAsked, setMapAsked] = useState(false);
+  useEffect(() => { if (!low) setMapAsked(false); }, [low]);
+  const showMap = low === null ? null : !low || mapAsked;
+  // The map opens on the area that is listed.
+  const showTheMap = useCallback(() => {
+    if (bounds) setView((v) => ({ center: bounds.center, zoom: zoomFor(bounds, window.innerWidth), nonce: v.nonce + 1 }));
+    setMapAsked(true);
+    setSnap('half');
+  }, [bounds]);
+  useEffect(() => { if (showMap === false) setSnap('full'); }, [showMap]);
+
+  // Without a map, the area to list is worked out from where the visitor asked to go.
+  const handledView = useRef<View | null>(null);
+  useEffect(() => {
+    if (showMap === null || handledView.current === view) return;
+    handledView.current = view;
+    if (!showMap) setBounds(boundsForView(view, window.innerWidth, window.innerHeight));
+  }, [view, showMap]);
 
   const locate = useCallback(() => {
     if (!navigator.geolocation) { setNotice('This browser cannot share your location.'); return; }
@@ -180,14 +204,20 @@ export default function Home() {
       currency={currency} setCurrency={setCurrency} rates={rates} notice={notice} onDismissNotice={() => setNotice(null)}
       selectedId={(selected as ListPlace | null)?.id} onSelect={select} onRetry={() => setRetry((n) => n + 1)} type={type}
       askBar={<AskBar ask={ask} />} asked={!!wanted} clearAsk={ask.clear}
+      onShowMap={showMap === false ? showTheMap : undefined}
+      onLocate={showMap === false && isMobile ? locate : undefined}
     />
   );
 
-  const map = (
+  const map = showMap ? (
     <Map
       view={view} places={visible} selected={selected} onSelect={select} onBounds={setBounds}
       dark={colorMode === 'dark'} userPos={userPos} bottomPad={isMobile ? sheetPx : 0} showZoom={!isMobile}
+      still={!!low}
     />
+  ) : (
+    // On phones the list covers this space; its own "Show map" button is the one to use there.
+    showMap === false && !isMobile ? <NoMap onShowMap={showTheMap} /> : <Box width="full" height="full" bg="subtle" />
   );
 
   return (
@@ -204,12 +234,14 @@ export default function Home() {
         <Box position="relative" height="100dvh" width="100vw" overflow="hidden">
           <Box position="absolute" inset={0}>{map}</Box>
           <Header type={type} setType={chooseType} onPick={goTo} onLocate={locate} locating={locating} floating />
-          <IconButton
-            aria-label="Use my location" icon={<BiCurrentLocation size={22} />} onClick={locate} isLoading={locating}
-            position="absolute" right={3} zIndex={1040} rounded="full" size="lg" bg="surface" color="primary" shadow="lift"
-            style={{ bottom: sheetPx + 12, transition: 'bottom .25s' }}
-          />
-          <BottomSheet snap={snap} setSnap={setSnap} onCovered={setSheetPx}>{panel}</BottomSheet>
+          {showMap && (
+            <IconButton
+              aria-label="Use my location" icon={<BiCurrentLocation size={22} />} onClick={locate} isLoading={locating}
+              position="absolute" right={3} zIndex={1040} rounded="full" size="lg" bg="surface" color="primary" shadow="lift"
+              style={{ bottom: sheetPx + 12, transition: 'bottom .25s' }}
+            />
+          )}
+          <BottomSheet snap={snap} setSnap={setSnap} onCovered={setSheetPx} still={!!low}>{panel}</BottomSheet>
         </Box>
       ) : (
         <Flex direction="column" height="100dvh" width="100vw" overflow="hidden">

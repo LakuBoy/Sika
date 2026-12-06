@@ -17,6 +17,9 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
   box-shadow: 0 4px 14px rgba(16, 24, 40, .3);
 }
 
+/* Low-data mode: no animations */
+.low-data *, .low-data *::before, .low-data *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

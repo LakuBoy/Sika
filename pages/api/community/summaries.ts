@@ -1,4 +1,4 @@
-import { schemas } from '../../../lib/community';
+import { schemas } from '../../../lib/community-schemas';
 import { parse, route } from '../../../lib/server/api';
 import { summariesFor } from '../../../lib/server/community';
 

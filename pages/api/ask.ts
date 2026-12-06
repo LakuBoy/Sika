@@ -1,7 +1,7 @@
 // GET  /api/ask : is "Ask" available?
 // POST /api/ask { q } : the sentence as search filters, and where the named area is.
 import { askForFilters } from '../../lib/ai';
-import { cleanFilters } from '../../lib/ask';
+import { cleanFilters } from '../../lib/ask-parse';
 import { aiRoute, centerOf } from '../../lib/server/ai-route';
 
 export default aiRoute(

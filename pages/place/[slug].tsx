@@ -3,14 +3,17 @@ import type { GetServerSideProps } from 'next';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import NextLink from 'next/link';
+import { useState } from 'react';
 import { BiArrowBack } from 'react-icons/bi';
 import { useColorMode } from '@chakra-ui/react';
 import AccountMenu from '../../components/AccountMenu';
 import ColorModeToggle from '../../components/ColorModeToggle';
 import EmptyState from '../../components/EmptyState';
 import { Logo } from '../../components/icons';
+import { NoMap } from '../../components/low-data';
 import PlaceView from '../../components/PlaceView';
 import { useCurrency, useRates } from '../../lib/hooks';
+import { useLowData } from '../../lib/low-data';
 import { cached, lookupPlace } from '../../lib/osm';
 import type { Place } from '../../lib/types';
 
@@ -39,6 +42,8 @@ export default function PlacePage({ place }: { place: Place | null }) {
   const { colorMode } = useColorMode();
   const [currency] = useCurrency();
   const { rates } = useRates();
+  const { low } = useLowData();
+  const [mapAsked, setMapAsked] = useState(false);
   const title = place ? `${place.name} · Sika` : 'Place unavailable · Sika';
   const description = place
     ? [place.kind, place.address].filter(Boolean).join(' · ') || 'Place details from OpenStreetMap'
@@ -71,10 +76,14 @@ export default function PlacePage({ place }: { place: Place | null }) {
               <PlaceView place={place} standalone currency={currency} rates={rates} />
             </Box>
             <Box flex={1} minH={{ base: '320px', md: 'auto' }} position="relative">
-              <Map
-                view={{ center: [place.lat, place.lng], zoom: 16, nonce: 0 }} places={[]} selected={place}
-                onSelect={noop} onBounds={noop} dark={colorMode === 'dark'}
-              />
+              {low === false || mapAsked ? (
+                <Map
+                  view={{ center: [place.lat, place.lng], zoom: 16, nonce: 0 }} places={[]} selected={place}
+                  onSelect={noop} onBounds={noop} dark={colorMode === 'dark'} still={!!low}
+                />
+              ) : (
+                low && <Box position="absolute" inset={0}><NoMap onShowMap={() => setMapAsked(true)} /></Box>
+              )}
             </Box>
           </Flex>
         ) : (

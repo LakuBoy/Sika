@@ -1,4 +1,5 @@
-import { HIDE_AFTER_REPORTS, aspectsOf, publicName, schemas } from '../../../lib/community';
+import { HIDE_AFTER_REPORTS, aspectsOf, publicName } from '../../../lib/community';
+import { schemas } from '../../../lib/community-schemas';
 import type { PlaceCommunity } from '../../../lib/types';
 import { parse, route } from '../../../lib/server/api';
 import { summariesFor } from '../../../lib/server/community';

@@ -1,4 +1,4 @@
-import { schemas } from '../../../lib/community';
+import { schemas } from '../../../lib/community-schemas';
 import { limit, parse, route } from '../../../lib/server/api';
 import { sql } from '../../../lib/server/db';
 import { deleteFiles, filesOf } from '../../../lib/server/photos';

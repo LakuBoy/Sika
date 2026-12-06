@@ -1,10 +1,11 @@
 import { Box, Button, Flex, Link, Text } from '@chakra-ui/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { MAX_PHOTOS } from '../lib/community';
+import { useLowData } from '../lib/low-data';
 import type { Photo } from '../lib/types';
 import ReportMenu from './ReportMenu';
 
-// Small previews load with the page. The large photo loads only when someone opens it.
+// Small previews load with the page (in low-data mode, only when asked). The large photo loads when opened.
 interface StripProps {
   photos: Photo[];
   mine: boolean;
@@ -15,7 +16,16 @@ interface StripProps {
 }
 
 export function PhotoStrip({ photos, mine, author, busy, onRemove, onReport }: StripProps) {
-  if (!photos?.length) return null;
+  const { low } = useLowData();
+  const [asked, setAsked] = useState(false);
+  if (!photos?.length || low === null) return null;
+  if (low && !asked) {
+    return (
+      <Button size="xs" variant="outline" borderColor="line" mt={2} onClick={() => setAsked(true)}>
+        {photos.length === 1 ? 'Show 1 photo' : `Show ${photos.length} photos`}
+      </Button>
+    );
+  }
   return (
     <Flex gap={3} mt={2} wrap="wrap">
       {photos.map((p, i) => (
