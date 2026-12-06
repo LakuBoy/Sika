@@ -2,8 +2,7 @@ import { Box, type BoxProps } from '@chakra-ui/react';
 import type { Category } from '../lib/types';
 
 // Category look shared by pins, tiles and the detail hero. Paths are 24x24 stroke icons.
-interface CategoryLook {
-  label: string;
+interface CategoryLook {
   color: string;
   soft: string;
   softDark: string;
@@ -12,15 +11,15 @@ interface CategoryLook {
 
 export const CATEGORY_META: Record<Category, CategoryLook> = {
   restaurants: {
-    label: 'Restaurants', color: '#0f766e', soft: 'brand.50', softDark: 'whiteAlpha.200',
+    color: '#0f766e', soft: 'brand.50', softDark: 'whiteAlpha.200',
     path: 'M7 3v8M4 3v5a3 3 0 003 3M10 3v5a3 3 0 01-3 3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 7v3H17',
   },
   hotels: {
-    label: 'Hotels', color: '#2b6cb0', soft: 'blue.50', softDark: 'whiteAlpha.200',
+    color: '#2b6cb0', soft: 'blue.50', softDark: 'whiteAlpha.200',
     path: 'M3 19V6M3 14h18v5M21 14v-3a3 3 0 00-3-3h-7v6M7 11.5h.01',
   },
   attractions: {
-    label: 'Attractions', color: '#7c3aed', soft: 'purple.50', softDark: 'whiteAlpha.200',
+    color: '#7c3aed', soft: 'purple.50', softDark: 'whiteAlpha.200',
     path: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
   },
 };

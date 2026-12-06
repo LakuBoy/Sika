@@ -1,10 +1,13 @@
 // What the app stores and where data goes. Keep this true: update it in the same change as any new
 // stored field, outside service, cookie or tracking.
-import { Alert, AlertDescription, AlertIcon, Box, Link, ListItem, Text, UnorderedList } from '@chakra-ui/react';
+import { Alert, AlertDescription, AlertIcon, Box, Flex, Link, ListItem, Text, UnorderedList } from '@chakra-ui/react';
+import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 import PageShell from '../components/PageShell';
+import { loadMessages } from '../lib/i18n/load';
+import { useI18n } from '../lib/i18n/react';
 
 const UPDATED = '6 December 2026';
 // Public details, read when the app is built.
@@ -26,15 +29,23 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
   <Link href={href} isExternal rel="noopener noreferrer" textDecoration="underline">{children}</Link>
 );
 
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({ props: { messages: await loadMessages(locale) } });
+
+// Only the frame is translated. A privacy text is not worth reading in a rough translation, so the body stays
+// English, marked as such, until each language has a reviewed version.
 export default function Privacy() {
+  const { t, locale } = useI18n();
   return (
     <>
-      <Head><title>Privacy · Sika</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
+      <Head><title>{t('privacy.title')} · Sika</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
       <PageShell>
         <Box>
-          <Text as="h1" fontSize="2xl" fontWeight={800}>Privacy</Text>
-          <Text color="muted" fontSize="sm">Last updated: {UPDATED}</Text>
+          <Text as="h1" fontSize="2xl" fontWeight={800}>{t('privacy.title')}</Text>
+          <Text color="muted" fontSize="sm">{t('privacy.updated', { date: UPDATED })}</Text>
+          {locale !== 'en' && <Text color="muted" fontSize="sm">{t('privacy.englishOnly')}</Text>}
         </Box>
+
+        <Flex direction="column" gap={4} lang="en" dir="ltr">
 
         {(!OPERATOR || !CONTACT) && (
           <Alert status="warning" rounded="lg" fontSize="sm">
@@ -210,6 +221,7 @@ export default function Privacy() {
         <Section title="Changes">
           <Text>When what we do with data changes, we will update this page and the date at the top.</Text>
         </Section>
+        </Flex>
       </PageShell>
     </>
   );

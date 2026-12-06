@@ -1,6 +1,7 @@
 import { Box, Flex, IconButton, useColorMode } from '@chakra-ui/react';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
+import type { GetStaticProps } from 'next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BiCurrentLocation } from 'react-icons/bi';
 import { AskBar, useAsk } from '../components/ask';
@@ -19,6 +20,8 @@ import { useSummaries } from '../lib/community-client';
 import { distanceKm } from '../lib/geo';
 import { useCurrency, useNow, useRates } from '../lib/hooks';
 import { openStatus } from '../lib/hours';
+import { useI18n } from '../lib/i18n/react';
+import { loadMessages } from '../lib/i18n/load';
 import { useLowData } from '../lib/low-data';
 import { placesFromAreas, readAreas } from '../lib/offline';
 import { parseCharge } from '../lib/money';
@@ -33,7 +36,10 @@ const Map = dynamic(() => import('../components/Map'), {
 
 const KAMPALA: LatLng = [0.3476, 32.5825];
 
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({ props: { messages: await loadMessages(locale) } });
+
 export default function Home() {
+  const { t, error: serverError } = useI18n();
   const { colorMode } = useColorMode();
   // null until the browser tells us the screen size, so the server and first render agree.
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
@@ -87,7 +93,7 @@ export default function Home() {
   }, [view, showMap]);
 
   const locate = useCallback(() => {
-    if (!navigator.geolocation) { setNotice('This browser cannot share your location.'); return; }
+    if (!navigator.geolocation) { setNotice(t('home.noGeolocation')); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
@@ -98,12 +104,12 @@ export default function Home() {
       (err) => {
         setLocating(false);
         setNotice(err.code === 1
-          ? 'Location is blocked for this site. Allow it in your browser settings, or search for a place.'
-          : 'Could not get your location. Try again, or search for a place.');
+          ? t('home.locationBlocked')
+          : t('home.locationFailed'));
       },
       { timeout: 10000, maximumAge: 60000 },
     );
-  }, []);
+  }, [t]);
 
   // Never pop a permission prompt on load. Only jump to the user's position if they already allowed it.
   useEffect(() => {
@@ -136,7 +142,7 @@ export default function Home() {
         if (!res.ok) {
           if (res.status >= 500 && await fromSaved()) return;
           setPlaces([]);
-          setStatus({ loading: false, error: body.error || 'Could not load places', code: body.code || null });
+          setStatus({ loading: false, error: serverError(body.error || t('home.loadFailed')), code: body.code || null });
           return;
         }
         setPlaces(body.places);
@@ -144,11 +150,11 @@ export default function Home() {
       } catch (e) {
         if ((e as Error).name === 'AbortError') return;
         if (await fromSaved()) return;
-        setStatus({ loading: false, error: 'Could not reach the server. Save an area while online to use it without signal.', code: null });
+        setStatus({ loading: false, error: t('home.unreachable'), code: null });
       }
     }, 600);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [type, bounds, retry]);
+  }, [type, bounds, retry, t, serverError]);
 
   const sorted = useMemo(() => {
     const [lat, lng] = bounds?.center || view.center;
@@ -167,8 +173,8 @@ export default function Home() {
     const summary = summaries[p.id];
     // Wi-Fi counts when either the map or visitors say so.
     const features = summary?.facts.includes('wifi') ? { ...p.features, wifi: true as const } : p.features;
-    return { ...p, features, summary, status: openStatus(p.hours, now), price: parseCharge(p.charge) };
-  }), [sorted, now, summaries]);
+    return { ...p, features, summary, status: openStatus(p.hours, now, t), price: parseCharge(p.charge) };
+  }), [sorted, now, summaries, t]);
 
   // An answer from "Ask" picks the category and moves the map. The list then ranks what is there.
   const ask = useAsk(useCallback(({ filters: wanted, center }) => {
@@ -186,8 +192,8 @@ export default function Home() {
   )), [decorated, filters]);
 
   const visible = useMemo(
-    () => (wanted ? rankForAsk(filtered, wanted, rates) : filtered),
-    [filtered, wanted, rates],
+    () => (wanted ? rankForAsk(filtered, wanted, rates, t) : filtered),
+    [filtered, wanted, rates, t],
   );
 
   // Choosing a category yourself ends the question.
@@ -197,8 +203,8 @@ export default function Home() {
   // A saved area is named after the place searched for, when that place is on screen.
   const areaName = bounds
     ? (target && target.lat >= bounds.south && target.lat <= bounds.north && target.lng >= bounds.west && target.lng <= bounds.east
-      ? target.name : `Map area ${bounds.center[0].toFixed(2)}, ${bounds.center[1].toFixed(2)}`)
-    : 'Map area';
+      ? target.name : t('offline.mapArea', { lat: bounds.center[0].toFixed(2), lng: bounds.center[1].toFixed(2) }))
+    : t('offline.mapAreaPlain');
 
   const goTo = useCallback((target: SearchResult) => {
     setSelected(null);
@@ -246,7 +252,7 @@ export default function Home() {
     <>
       <Head>
         <title>Sika</title>
-        <meta name="description" content="Find restaurants, hotels and attractions on the map, with details from OpenStreetMap." />
+        <meta name="description" content={t('home.description')} />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </Head>
 
@@ -258,8 +264,8 @@ export default function Home() {
           <Header type={type} setType={chooseType} onPick={goTo} onLocate={locate} locating={locating} floating />
           {showMap && (
             <IconButton
-              aria-label="Use my location" icon={<BiCurrentLocation size={22} />} onClick={locate} isLoading={locating}
-              position="absolute" right={3} zIndex={1040} rounded="full" size="lg" bg="surface" color="primary" shadow="lift"
+              aria-label={t('home.useLocationLabel')} icon={<BiCurrentLocation size={22} />} onClick={locate} isLoading={locating}
+              position="absolute" insetEnd={3} zIndex={1040} rounded="full" size="lg" bg="surface" color="primary" shadow="lift"
               style={{ bottom: sheetPx + 12, transition: 'bottom .25s' }}
             />
           )}
@@ -270,7 +276,7 @@ export default function Home() {
           <Header type={type} setType={chooseType} onPick={goTo} onLocate={locate} locating={locating} />
           <Flex flex={1} minH={0}>
             <Flex
-              direction="column" width="440px" flexShrink={0} bg="canvas" borderRightWidth="1px" borderColor="line" minH={0}
+              direction="column" width="440px" flexShrink={0} bg="canvas" borderEndWidth="1px" borderColor="line" minH={0}
             >
               {panel}
             </Flex>

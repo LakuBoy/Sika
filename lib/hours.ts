@@ -1,4 +1,6 @@
 import OpeningHours from 'opening_hours';
+import type { MessageKey, Translate } from './i18n';
+import { tEn } from './i18n/english';
 import type { OpenStatus } from './types';
 
 // Opening hours are read in East Africa Time, whatever time zone the visitor's phone is set to.
@@ -11,14 +13,12 @@ export function kampalaWallClock(date: Date) {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function when(next: Date, now: Date) {
+function when(next: Date, now: Date, t: Translate) {
   const tomorrow = new Date(now);
   tomorrow.setDate(now.getDate() + 1);
   if (next.toDateString() === now.toDateString()) return clock(next);
-  if (next.toDateString() === tomorrow.toDateString()) return `tomorrow ${clock(next)}`;
-  return `${DAYS[next.getDay()]} ${clock(next)}`;
+  if (next.toDateString() === tomorrow.toDateString()) return t('hours.tomorrow', { time: clock(next) });
+  return t('hours.dayTime', { day: t(`day.${next.getDay()}` as MessageKey), time: clock(next) });
 }
 
 // The library has no public-holiday calendar for Uganda and fails on any "PH" rule, so those parts are
@@ -46,7 +46,7 @@ function parse(raw: string) {
 }
 
 // -> { state: 'open' | 'closed' | 'unknown', label, soon }
-export function openStatus(raw: string | null | undefined, nowDate = new Date()): OpenStatus {
+export function openStatus(raw: string | null | undefined, nowDate = new Date(), t: Translate = tEn): OpenStatus {
   if (!raw) return { state: 'unknown', label: '' };
   const oh = parse(raw);
   if (!oh) return { state: 'unknown', label: '' };
@@ -56,12 +56,12 @@ export function openStatus(raw: string | null | undefined, nowDate = new Date())
     const open = oh.getState(now);
     const next = oh.getNextChange(now);
     if (open) {
-      if (!next) return { state: 'open', label: 'Open 24/7', soon: false };
+      if (!next) return { state: 'open', label: t('hours.open247'), soon: false };
       const mins = Math.round((next.getTime() - now.getTime()) / 60000);
-      if (mins <= 60) return { state: 'open', label: `Closes in ${Math.max(mins, 1)} min`, soon: true };
-      return { state: 'open', label: `Open · closes ${when(next, now)}`, soon: false };
+      if (mins <= 60) return { state: 'open', label: t('hours.closesIn', { n: Math.max(mins, 1) }), soon: true };
+      return { state: 'open', label: t('hours.openClosesAt', { when: when(next, now, t) }), soon: false };
     }
-    return { state: 'closed', label: next ? `Closed · opens ${when(next, now)}` : 'Closed', soon: false };
+    return { state: 'closed', label: next ? t('hours.closedOpensAt', { when: when(next, now, t) }) : t('hours.closed'), soon: false };
   } catch {
     return { state: 'unknown', label: '' };
   }

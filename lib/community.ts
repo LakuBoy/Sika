@@ -1,4 +1,6 @@
 // Rules for our own data (reviews, confirmations, local facts), shared by the browser and the server.
+import type { Translate } from './i18n';
+import { tEn } from './i18n/english';
 import type { AspectId, Category, Tally, Time } from './types';
 
 export interface LocalFact {
@@ -67,11 +69,11 @@ export function publicName(
 // A fact counts as confirmed when more people say yes than no.
 export const confirmedFacts = (tally: Tally) => FACT_IDS.filter((id) => (tally[id]?.yes || 0) > (tally[id]?.no || 0));
 
-export function timeAgo(when: Time, now = new Date()) {
+export function timeAgo(when: Time, now = new Date(), t: Translate = tEn) {
   const days = Math.floor((now.getTime() - new Date(when).getTime()) / 86400000);
-  if (days < 1) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 30) return `${days} days ago`;
-  if (days < 365) return days < 60 ? '1 month ago' : `${Math.floor(days / 30)} months ago`;
-  return 'over a year ago';
+  if (days < 1) return t('time.today');
+  if (days === 1) return t('time.yesterday');
+  if (days < 30) return t('time.daysAgo', { n: days });
+  if (days < 365) return days < 60 ? t('time.monthAgo') : t('time.monthsAgo', { n: Math.floor(days / 30) });
+  return t('time.overYear');
 }

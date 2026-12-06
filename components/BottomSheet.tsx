@@ -1,6 +1,7 @@
 import { Box } from '@chakra-ui/react';
 import { animate, motion, useDragControls, useMotionValue, type PanInfo } from 'framer-motion';
 import { useEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
+import { useT } from '../lib/i18n/react';
 
 // Chakra and framer-motion both define props such as "transition" and "onDragEnd", with different types.
 // Here only the motion ones are used, so the two sets are merged loosely.
@@ -26,6 +27,7 @@ interface Props {
 
 export default function BottomSheet({ snap, setSnap, onCovered, still, children }: Props) {
   const [vh, setVh] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
+  const t = useT();
   const controls = useDragControls();
   const y = useMotionValue(0);
 
@@ -57,7 +59,7 @@ export default function BottomSheet({ snap, setSnap, onCovered, still, children 
 
   return (
     <MotionBox
-      position="absolute" left={0} right={0} bottom={0} zIndex={1050} bg="surface" roundedTop="24px" shadow="sheet"
+      position="absolute" insetStart={0} insetEnd={0} bottom={0} zIndex={1050} bg="surface" roundedTop="24px" shadow="sheet"
       height={`${full}px`} style={{ y }} drag="y" dragControls={controls} dragListener={false}
       dragConstraints={{ top: 0, bottom: full - PEEK }} dragElastic={0.06} onDragEnd={onDragEnd}
       display="flex" flexDirection="column"
@@ -65,7 +67,7 @@ export default function BottomSheet({ snap, setSnap, onCovered, still, children 
       <Box
         height={`${HANDLE}px`} display="grid" placeItems="center" cursor="grab" flexShrink={0}
         onPointerDown={(e) => controls.start(e)} style={{ touchAction: 'none' }}
-        role="button" tabIndex={0} aria-label="Resize results panel"
+        role="button" tabIndex={0} aria-label={t('sheet.resize')}
         onKeyDown={(e) => {
           if (e.key === 'ArrowUp') setSnap(snap === 'peek' ? 'half' : 'full');
           if (e.key === 'ArrowDown') setSnap(snap === 'full' ? 'half' : 'peek');

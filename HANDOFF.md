@@ -131,7 +131,7 @@ Plan file: `C:\Users\khati\.claude\plans\effervescent-discovering-kettle-of-e8c2
 - Not done: `opening_hours` (109 KB) is still loaded up front, because every list needs "Open now".
 - Not tried: real phone install (needs https, Phase F), Safari and Firefox.
 
-## E2 offline (branch `offline`, built 2026-12-06, NOT committed; waiting for the owner to test)
+## E2 offline (in main, merge 12ae7fe, pushed 2026-12-06)
 - `public/sw.js` (service worker, registered in production only; dev removes it): keeps `/_next/static`, icons and the pages opened
   (network first, saved copy offline or after 6 s). Never keeps /api, /admin, /signin. `next.config.js` sends no-cache for sw.js.
 - `lib/offline.ts` + `components/offline.tsx`: "Offline" button in the list chip row. "Save this area" downloads the 3 kinds for the view
@@ -144,3 +144,22 @@ Plan file: `C:\Users\khati\.claude\plans\effervescent-discovering-kettle-of-e8c2
   place page opened before loaded; a never-opened place page falls back to the home page.
 - Not checked: signed-in offline favorites, Safari/Firefox, a real phone (needs https), map pictures offline (Chrome kept old tiles). Place pages not opened
   before only work through the home list, not by direct link. Area names are "Map area lat, lng" unless a searched place is on screen.
+
+## E3 languages and right-to-left (branch `languages`, built 2026-12-06, NOT committed; waiting for the owner to test)
+- Next `i18n` routing: `en` (no prefix), `/sw`, `/lg`, `/ar`; `localeDetection: false` (a visitor chooses, the browser language is not used).
+- No new package. `lib/i18n/index.ts` (translator with plurals via Intl.PluralRules, `{value}` filling, `offeredLocales`, dates), `load.ts` (server: English
+  plus the language, sent per page by getStaticProps/getServerSideProps, so only one language is downloaded), `react.tsx` (`useT`, `useI18n`).
+- All screen text is in `lib/i18n/messages/en.ts` (407 entries; plural forms end `_one/_other`). `sw.ts`, `lg.ts`, `ar.ts` are EMPTY for now: a missing entry shows English (E4 fills them).
+- Server sentences stay English in the API; the client looks up `err.<English sentence>` in the dictionary (`useI18n().error`). `tests/i18n.test.ts` fails if a screen key or a
+  server sentence is missing from en.ts, if a translation has an unknown name, or drops a `{value}`.
+- Language menu (`components/LanguageMenu.tsx`): hidden when one language is offered. Live site offers only English unless `NEXT_PUBLIC_LANGUAGES` (for example `en,sw`)
+  is set when building; development shows all four. Unreviewed languages therefore stay hidden but still open by address.
+- RTL: `<html lang dir>` from `_document`, also updated on client-side switches (`_app`), Chakra `direction`, logical props (`insetStart`, `ps`...), arrows flipped (`flip-rtl`),
+  the map stays left to right. No Arabic font is downloaded (system fonts): saves data. Digits are Western in Arabic dates (`ar-u-nu-latn`).
+- Choices: the privacy page frame is translated but its body stays English (marked, `lang=en`) until reviewed versions exist; the admin page stays English (staff only);
+  Ask and the planner chrome is translated but the AI still reads English; OSM `kind` words ("restaurant") and place names are data and stay as the map has them.
+- Cost: each page carries about 5 KB gzipped of wording (home 12.8 KB HTML gzipped). Could be split per page later.
+- Passed: type check, 93 tests (11 new), build, E2 offline recheck (saved area opened with the server stopped), headless Chrome at 375 and 1280 px in light and dark on `/ar`,
+  `/ar/plan`, `/ar/place/...`: mirrored, no sideways scrolling; language switch en to ar and back changes path, `lang` and `dir`.
+- Not done / not checked: real Arabic wording (so no check of Arabic text widths, bidi punctuation such as "?" and "km 1.2" will only be right once Arabic strings exist),
+  Safari/Firefox, keyboard use of the language menu, sign-in redirect from `signIn()` (goes to the English /signin), the map attribution line stays English.

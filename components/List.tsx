@@ -1,6 +1,8 @@
 import { Alert, AlertDescription, AlertIcon, Box, Button, CloseButton, Flex, Select, Skeleton, SkeletonText, Text } from '@chakra-ui/react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
+import type { MessageKey } from '../lib/i18n';
+import { useT } from '../lib/i18n/react';
 import type { Category, CurrencyChoice, ListPlace, Rates } from '../lib/types';
 import EmptyState from './EmptyState';
 import { LOCAL_FACTS } from '../lib/community';
@@ -9,8 +11,6 @@ import { LowDataNotice, LowDataToggle } from './low-data';
 import { OfflineNotice } from './offline';
 import PrivacyLink from './PrivacyLink';
 import PlaceCard from './PlaceCard';
-
-const NAMES: Record<Category, string> = { restaurants: 'restaurants and cafes', hotels: 'hotels and guest houses', attractions: 'attractions' };
 
 function SkeletonCard() {
   return (
@@ -67,6 +67,7 @@ export default function List({
   filters, toggleFilter, clearFilters, currency, setCurrency, rates, askBar, asked, clearAsk, onShowMap, onLocate,
   offlineButton,
 }: Props) {
+  const t = useT();
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Keep the chosen card in view when it is picked on the map.
@@ -77,16 +78,19 @@ export default function List({
   const tooLarge = status.code === 'too_large';
   const filtered = Object.values(filters).some(Boolean);
   const showEmpty = !status.loading && places.length === 0;
+  const kind = t(`list.names.${type}` as MessageKey);
 
   return (
     <Flex direction="column" flex={1} minH={0}>
       {askBar}
       <Flex px={4} py={2} justify="space-between" align="baseline">
         <Text fontWeight={700} aria-live="polite">
-          {status.loading ? 'Looking for places…' : tooLarge ? 'Zoom in to see places' : asked ? `${places.length} of ${total} ${NAMES[type]} could fit` : (places.length === total ? `${places.length} ${NAMES[type]}` : `${places.length} of ${total} ${NAMES[type]}`)}
+          {status.loading ? t('list.loading') : tooLarge ? t('list.zoomIn') : asked
+            ? t('list.countAsked', { n: places.length, total, kind })
+            : (places.length === total ? t('list.countAll', { n: places.length, kind }) : t('list.countSome', { n: places.length, total, kind }))}
         </Text>
         <Select
-          size="xs" width="auto" rounded="pill" borderColor="line" value={currency} aria-label="Show prices in"
+          size="xs" width="auto" rounded="pill" borderColor="line" value={currency} aria-label={t('list.showPricesIn')}
           onChange={(e) => setCurrency(e.target.value as CurrencyChoice)}
         >
           <option value="both">UGX + USD</option>
@@ -99,11 +103,11 @@ export default function List({
         <LowDataToggle />
         {offlineButton}
         <Box w="1px" h="18px" bg="line" flexShrink={0} aria-hidden />
-        <Flex gap={2} role="group" aria-label="Filters">
+        <Flex gap={2} role="group" aria-label={t('list.filters')}>
           {([
-            { id: 'open', label: 'Open now' },
-            ...FEATURES.filter((f) => !f.only || f.only.includes(type)),
-            ...LOCAL_FACTS.filter((f) => f.chip).map((f) => ({ id: f.id, label: f.chip! })),
+            { id: 'open', label: t('filter.open') },
+            ...FEATURES.filter((f) => !f.only || f.only.includes(type)).map((f) => ({ ...f, label: t(`feature.${f.id}`) })),
+            ...LOCAL_FACTS.filter((f) => f.chip).map((f) => ({ id: f.id, label: t(`factChip.${f.id}` as MessageKey) })),
           ] as FilterChip[]).map((f) => {
             const on = !!filters[f.id];
             return (
@@ -134,29 +138,29 @@ export default function List({
         {status.loading && !places.length && [0, 1, 2, 3].map((i) => <SkeletonCard key={i} />)}
 
         {showEmpty && tooLarge && (
-          <EmptyState kind="zoom" title="Zoom in a little">
-            This area is too big to list. Zoom in on the map, or search for a neighbourhood.
+          <EmptyState kind="zoom" title={t('list.zoomTitle')}>
+            {t('list.zoomBody')}
           </EmptyState>
         )}
         {showEmpty && status.error && !tooLarge && (
-          <EmptyState kind="error" title="Could not load places" action={{ label: 'Try again', onClick: onRetry }}>
+          <EmptyState kind="error" title={t('list.errorTitle')} action={{ label: t('list.retry'), onClick: onRetry }}>
             {status.error}
           </EmptyState>
         )}
         {showEmpty && !status.error && !tooLarge && asked && !filtered && total > 0 && (
-          <EmptyState kind="empty" title="Nothing here fits" action={{ label: 'Show all places', onClick: () => clearAsk?.() }}>
-            Every place in this area is known to miss something you asked for. Remove a condition, or move the map.
+          <EmptyState kind="empty" title={t('list.noFitTitle')} action={{ label: t('list.showAll'), onClick: () => clearAsk?.() }}>
+            {t('list.noFitBody')}
           </EmptyState>
         )}
         {showEmpty && !status.error && !tooLarge && filtered && total > 0 && (
-          <EmptyState kind="empty" title="No place matches these filters" action={{ label: 'Clear filters', onClick: clearFilters }}>
-            Places without that detail from OpenStreetMap or from visitors are hidden when a filter is on.
+          <EmptyState kind="empty" title={t('list.noMatchTitle')} action={{ label: t('list.clearFilters'), onClick: clearFilters }}>
+            {t('list.noMatchBody')}
           </EmptyState>
         )}
         {showEmpty && !status.error && !((filtered || asked) && total > 0) && (
-          <EmptyState kind="empty" title="Nothing mapped here yet">
-            {onShowMap ? 'Search a town or a landmark, or show the map and move around.' : 'Move the map, zoom out a little, or search another area.'}
-            {' '}OpenStreetMap coverage varies by area.
+          <EmptyState kind="empty" title={t('list.emptyTitle')}>
+            {onShowMap ? t('list.emptyNoMap') : t('list.emptyMap')}
+            {' '}{t('list.coverage')}
           </EmptyState>
         )}
 

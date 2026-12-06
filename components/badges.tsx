@@ -2,23 +2,23 @@ import { Badge, Box, Flex, Link, Text } from '@chakra-ui/react';
 import type { IconType } from 'react-icons';
 import { IoCard, IoCafe, IoRestaurant, IoWifi } from 'react-icons/io5';
 import { MdAccessible } from 'react-icons/md';
+import { useT } from '../lib/i18n/react';
 import { formatPrice } from '../lib/money';
 import type { Category, CurrencyChoice, FeatureId, Features, OpenStatus, Price as PriceValue, Rates } from '../lib/types';
 
 export interface FeatureFilter {
   id: FeatureId;
-  label: string;
   icon: IconType;
   only?: Category[];
 }
 
 // Facts visitors filter by. `only` limits a filter to the categories where it makes sense.
 export const FEATURES: FeatureFilter[] = [
-  { id: 'wifi', label: 'Wi-Fi', icon: IoWifi },
-  { id: 'wheelchair', label: 'Wheelchair access', icon: MdAccessible },
-  { id: 'takeaway', label: 'Takeaway', icon: IoRestaurant, only: ['restaurants'] },
-  { id: 'outdoor', label: 'Outdoor seating', icon: IoCafe, only: ['restaurants'] },
-  { id: 'cards', label: 'Pays by card', icon: IoCard },
+  { id: 'wifi', icon: IoWifi },
+  { id: 'wheelchair', icon: MdAccessible },
+  { id: 'takeaway', icon: IoRestaurant, only: ['restaurants'] },
+  { id: 'outdoor', icon: IoCafe, only: ['restaurants'] },
+  { id: 'cards', icon: IoCard },
 ];
 
 export function OpenBadge({ status }: { status?: OpenStatus | null }) {
@@ -35,11 +35,12 @@ export function OpenBadge({ status }: { status?: OpenStatus | null }) {
 }
 
 export function FeatureIcons({ features, max = 4 }: { features?: Features; max?: number }) {
+  const t = useT();
   const on = FEATURES.filter((f) => features?.[f.id]).slice(0, max);
   if (!on.length) return null;
   return (
     <Flex gap={2} color="muted" fontSize="16px">
-      {on.map((f) => <Box key={f.id} as={f.icon} title={f.label} aria-label={f.label} />)}
+      {on.map((f) => <Box key={f.id} as={f.icon} title={t(`feature.${f.id}`)} aria-label={t(`feature.${f.id}`)} />)}
     </Flex>
   );
 }
@@ -52,7 +53,8 @@ interface PriceProps {
 }
 
 export function Price({ price, currency, rates, size = 'sm' }: PriceProps) {
-  const p = formatPrice(price, currency, rates);
+  const t = useT();
+  const p = formatPrice(price, currency, rates, t);
   if (!p) return null;
   return (
     <Text fontSize={size} fontWeight={700}>
@@ -63,9 +65,10 @@ export function Price({ price, currency, rates, size = 'sm' }: PriceProps) {
 }
 
 export function RatesCredit() {
+  const t = useT();
   return (
     <Text fontSize="xs" color="faint">
-      Approximate conversions. <Link href="https://www.exchangerate-api.com" isExternal rel="noopener noreferrer" textDecoration="underline">Rates by Exchange Rate API</Link>
+      {t('rates.credit')} <Link href="https://www.exchangerate-api.com" isExternal rel="noopener noreferrer" textDecoration="underline">{t('rates.by')}</Link>
     </Text>
   );
 }
