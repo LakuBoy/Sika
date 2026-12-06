@@ -149,7 +149,7 @@ Plan file: `C:\Users\khati\.claude\plans\effervescent-discovering-kettle-of-e8c2
 - Next `i18n` routing: `en` (no prefix), `/sw`, `/lg`, `/ar`; `localeDetection: false` (a visitor chooses, the browser language is not used).
 - No new package. `lib/i18n/index.ts` (translator with plurals via Intl.PluralRules, `{value}` filling, `offeredLocales`, dates), `load.ts` (server: English
   plus the language, sent per page by getStaticProps/getServerSideProps, so only one language is downloaded), `react.tsx` (`useT`, `useI18n`).
-- All screen text is in `lib/i18n/messages/en.ts` (407 entries; plural forms end `_one/_other`). `sw.ts`, `lg.ts`, `ar.ts` are EMPTY for now: a missing entry shows English (E4 fills them).
+- All screen text is in `lib/i18n/messages/en.ts` (407 entries; plural forms end `_one/_other`). `sw.ts`, `lg.ts`, `ar.ts` are now DRAFTED in full (E4, written by Claude, NOT reviewed by native speakers). Do not put `sw`, `lg` or `ar` in `NEXT_PUBLIC_LANGUAGES` on the live site until a speaker of each has reviewed the file. Arabic carries all six plural forms. Tests fail if any entry is missing.
 - Server sentences stay English in the API; the client looks up `err.<English sentence>` in the dictionary (`useI18n().error`). `tests/i18n.test.ts` fails if a screen key or a
   server sentence is missing from en.ts, if a translation has an unknown name, or drops a `{value}`.
 - Language menu (`components/LanguageMenu.tsx`): hidden when one language is offered. Live site offers only English unless `NEXT_PUBLIC_LANGUAGES` (for example `en,sw`)

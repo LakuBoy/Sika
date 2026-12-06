@@ -105,4 +105,16 @@ describe('wording lists', () => {
       }
     }
   });
+  it('has every English entry in each drafted language', () => {
+    for (const [name, list] of Object.entries({ sw, lg, ar })) {
+      const missing = Object.keys(en).filter((k) => !(k in list));
+      expect(missing, `${name} is missing entries`).toEqual([]);
+    }
+  });
+
+  it('gives Arabic all six plural forms', () => {
+    const bases = Object.keys(en).filter((k) => k.endsWith('_one')).map((k) => k.slice(0, -4));
+    const missing = bases.flatMap((b) => ['zero', 'one', 'two', 'few', 'many', 'other'].map((f) => `${b}_${f}`)).filter((k) => !(k in ar));
+    expect(missing).toEqual([]);
+  });
 });
