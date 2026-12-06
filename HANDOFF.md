@@ -125,8 +125,22 @@ Full approved plan (on this machine):
 
 ## Phase E (started 2026-12-05). Approved plan: E1 install and low data, E2 offline, E3 languages/RTL, E4 translations.
 Plan file: `C:\Users\khati\.claude\plans\effervescent-discovering-kettle-of-e8c2edd6-728d-47a7-8898-bdde55b20f6f.md`
-- E1 built on branch `install-lowdata`, NOT committed yet; waiting for the owner to test (2026-12-06).
+- E1 (install and low data): in main (merge c03ba18, pushed 2026-12-06).
 - Passed: type check, 76 tests, build, audit 0, 38 low-data/install checks, 18 home, 36 Ask and 27 planner checks.
 - First visit at 375 px: 870 KB before, 846 KB normal now, 471 KB in low-data mode. Zod no longer sent to pages.
 - Not done: `opening_hours` (109 KB) is still loaded up front, because every list needs "Open now".
 - Not tried: real phone install (needs https, Phase F), Safari and Firefox.
+
+## E2 offline (branch `offline`, built 2026-12-06, NOT committed; waiting for the owner to test)
+- `public/sw.js` (service worker, registered in production only; dev removes it): keeps `/_next/static`, icons and the pages opened
+  (network first, saved copy offline or after 6 s). Never keeps /api, /admin, /signin. `next.config.js` sends no-cache for sw.js.
+- `lib/offline.ts` + `components/offline.tsx`: "Offline" button in the list chip row. "Save this area" downloads the 3 kinds for the view
+  into Cache Storage `sika-saved`; list, dates, delete one, delete everything. When /api/places fails (no network or 5xx) the home list uses
+  saved areas that touch the view, with a "Showing places saved on ..." notice. No map tiles are saved.
+- Saved places and lists of the signed-in person are copied to the same store (`components/Favorites.tsx`), read-only offline, cleared on sign-out
+  while online. Privacy page updated.
+- Passed: type check, 82 tests (6 new in tests/offline.test.ts), build, audit. Real production build driven in headless Chrome (CDP, scripts not in repo):
+  service worker took control, area saved (78 places), then with the server stopped the app opened, the list came from the saved area with the notice, and a
+  place page opened before loaded; a never-opened place page falls back to the home page.
+- Not checked: signed-in offline favorites, Safari/Firefox, a real phone (needs https), map pictures offline (Chrome kept old tiles). Place pages not opened
+  before only work through the home list, not by direct link. Area names are "Map area lat, lng" unless a searched place is on screen.

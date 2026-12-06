@@ -7,6 +7,7 @@ import { signIn, useSession } from 'next-auth/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IoHeart, IoHeartOutline } from 'react-icons/io5';
 import { api } from '../lib/community-client';
+import { clearFavorites, readFavorites, writeFavorites } from '../lib/offline';
 import type { Favorite, Place, SavedList } from '../lib/types';
 
 // A place from the map, or one that is already saved.
@@ -53,16 +54,41 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [asking, setAsking] = useState<{ item: Favorite; listNames: string[] } | null>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const toast = useToast();
+  const synced = useRef(false); // the lists on screen came from the server
+
+  // Keeps the offline copy in step with every change.
+  useEffect(() => {
+    if (synced.current && userId && state.owner === userId) writeFavorites({ userId, favorites: state.saved, lists: state.lists });
+  }, [state, userId]);
 
   useEffect(() => {
     setAsking(null);
-    if (!userId) { setState(EMPTY); return undefined; }
+    synced.current = false;
     let alive = true;
+    if (!userId) {
+      setState(EMPTY);
+      if (status === 'loading') return undefined;
+      if (navigator.onLine) {
+        clearFavorites(); // signed out: nothing of theirs stays on this device
+      } else {
+        // The sign-in check needs a connection, so offline the last copy is shown, to read only.
+        readFavorites().then((c) => { if (alive && c) setState({ owner: c.userId, saved: c.favorites, lists: c.lists }); });
+      }
+      return () => { alive = false; };
+    }
     api<{ favorites: Favorite[]; lists: SavedList[] }>('/api/favorites')
-      .then((b) => { if (alive) setState({ owner: userId, saved: b.favorites, lists: b.lists }); })
-      .catch(() => { if (alive) setState({ ...EMPTY, owner: userId }); });
+      .then((b) => {
+        if (!alive) return;
+        synced.current = true;
+        setState({ owner: userId, saved: b.favorites, lists: b.lists });
+      })
+      .catch(async () => {
+        synced.current = false; // do not overwrite the saved copy with what could not be loaded
+        const c = await readFavorites();
+        if (alive) setState(c?.userId === userId ? { owner: userId, saved: c.favorites, lists: c.lists } : { ...EMPTY, owner: userId });
+      });
     return () => { alive = false; };
-  }, [userId]);
+  }, [userId, status]);
 
   const fail = useCallback((e: unknown) => {
     toast({ title: (e as Error).message, status: 'error', duration: 4000, position: 'top' });

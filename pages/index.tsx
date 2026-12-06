@@ -8,6 +8,7 @@ import BottomSheet, { type Snap } from '../components/BottomSheet';
 import Header from '../components/Header';
 import List, { type Filters, type LoadStatus } from '../components/List';
 import { NoMap } from '../components/low-data';
+import { OfflineButton } from '../components/offline';
 import type MapView from '../components/Map';
 import type { Bounds, LatLng, View } from '../components/Map';
 import PlaceView from '../components/PlaceView';
@@ -19,6 +20,7 @@ import { distanceKm } from '../lib/geo';
 import { useCurrency, useNow, useRates } from '../lib/hooks';
 import { openStatus } from '../lib/hours';
 import { useLowData } from '../lib/low-data';
+import { placesFromAreas, readAreas } from '../lib/offline';
 import { parseCharge } from '../lib/money';
 import type { SearchResult } from '../lib/osm';
 import type { Category, ListPlace, Place } from '../lib/types';
@@ -50,6 +52,7 @@ export default function Home() {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [view, setView] = useState<View>({ center: KAMPALA, zoom: 14, nonce: 0 }); // commands the map
   const [selected, setSelected] = useState<ListPlace | null>(null);
+  const [target, setTarget] = useState<{ name: string; lat: number; lng: number } | null>(null); // the last place searched for
   const [notice, setNotice] = useState<string | null>(null);
   const [userPos, setUserPos] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState(false);
@@ -113,8 +116,16 @@ export default function Home() {
   useEffect(() => {
     if (!bounds) return undefined;
     const controller = new AbortController();
+    // With no answer from the server, the places of a saved area stand in for it.
+    const fromSaved = async () => {
+      const saved = placesFromAreas(await readAreas(), type, bounds);
+      if (!saved || controller.signal.aborted) return false;
+      setPlaces(saved.places);
+      setStatus({ loading: false, error: null, code: null, savedOn: saved.savedAt });
+      return true;
+    };
     const timer = setTimeout(async () => {
-      setStatus((s) => ({ ...s, loading: true, error: null, code: null }));
+      setStatus((s) => ({ ...s, loading: true, error: null, code: null, savedOn: null }));
       try {
         // URLSearchParams turns the numbers into text itself.
         const q = new URLSearchParams({
@@ -123,6 +134,7 @@ export default function Home() {
         const res = await fetch(`/api/places?${q}`, { signal: controller.signal });
         const body = await res.json();
         if (!res.ok) {
+          if (res.status >= 500 && await fromSaved()) return;
           setPlaces([]);
           setStatus({ loading: false, error: body.error || 'Could not load places', code: body.code || null });
           return;
@@ -130,7 +142,9 @@ export default function Home() {
         setPlaces(body.places);
         setStatus({ loading: false, error: null, code: null });
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') setStatus({ loading: false, error: 'Could not reach the server', code: null });
+        if ((e as Error).name === 'AbortError') return;
+        if (await fromSaved()) return;
+        setStatus({ loading: false, error: 'Could not reach the server. Save an area while online to use it without signal.', code: null });
       }
     }, 600);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -180,8 +194,15 @@ export default function Home() {
   const { clear: endAsk } = ask;
   const chooseType = useCallback((next: Category) => { endAsk(); setType(next); }, [endAsk]);
 
+  // A saved area is named after the place searched for, when that place is on screen.
+  const areaName = bounds
+    ? (target && target.lat >= bounds.south && target.lat <= bounds.north && target.lng >= bounds.west && target.lng <= bounds.east
+      ? target.name : `Map area ${bounds.center[0].toFixed(2)}, ${bounds.center[1].toFixed(2)}`)
+    : 'Map area';
+
   const goTo = useCallback((target: SearchResult) => {
     setSelected(null);
+    setTarget({ name: target.name.split(',')[0], lat: target.lat, lng: target.lng });
     setView((v) => ({ center: [target.lat, target.lng], bbox: target.bbox || null, zoom: 15, nonce: v.nonce + 1 }));
   }, []);
 
@@ -206,6 +227,7 @@ export default function Home() {
       askBar={<AskBar ask={ask} />} asked={!!wanted} clearAsk={ask.clear}
       onShowMap={showMap === false ? showTheMap : undefined}
       onLocate={showMap === false && isMobile ? locate : undefined}
+      offlineButton={<OfflineButton box={bounds} name={areaName} />}
     />
   );
 

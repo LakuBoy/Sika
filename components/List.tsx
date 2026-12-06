@@ -6,6 +6,7 @@ import EmptyState from './EmptyState';
 import { LOCAL_FACTS } from '../lib/community';
 import { FEATURES, RatesCredit } from './badges';
 import { LowDataNotice, LowDataToggle } from './low-data';
+import { OfflineNotice } from './offline';
 import PrivacyLink from './PrivacyLink';
 import PlaceCard from './PlaceCard';
 
@@ -27,6 +28,7 @@ export interface LoadStatus {
   loading: boolean;
   error: string | null;
   code: string | null;
+  savedOn?: string | null; // the places come from a saved area, saved at this time
 }
 export type Filters = Record<string, boolean>;
 
@@ -57,11 +59,13 @@ interface Props {
   clearAsk?: () => void;
   onShowMap?: () => void; // set while low-data mode keeps the map away
   onLocate?: () => void; // set on phones, where the round location button needs the map
+  offlineButton?: ReactNode;
 }
 
 export default function List({
   places, total, status, notice, onDismissNotice, selectedId, onSelect, onRetry, type,
   filters, toggleFilter, clearFilters, currency, setCurrency, rates, askBar, asked, clearAsk, onShowMap, onLocate,
+  offlineButton,
 }: Props) {
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -93,6 +97,7 @@ export default function List({
 
       <Flex gap={2} px={3} pb={2} overflowX="auto" sx={{ scrollbarWidth: 'none' }} align="center" flexShrink={0}>
         <LowDataToggle />
+        {offlineButton}
         <Box w="1px" h="18px" bg="line" flexShrink={0} aria-hidden />
         <Flex gap={2} role="group" aria-label="Filters">
           {([
@@ -115,6 +120,7 @@ export default function List({
       </Flex>
 
       <LowDataNotice onShowMap={onShowMap} onLocate={onLocate} />
+      <OfflineNotice savedOn={status.savedOn} />
 
       {notice && (
         <Alert status="info" fontSize="sm" py={2} mx={3} mb={2} rounded="lg" width="auto">
