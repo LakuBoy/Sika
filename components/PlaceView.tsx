@@ -5,6 +5,7 @@ import { IoCall, IoGlobeOutline, IoLocation, IoLogoWhatsapp, IoCheckmarkCircle, 
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 import { openStatus } from '../lib/hours';
+import { useT } from '../lib/i18n/react';
 import { parseCharge } from '../lib/money';
 import { FEATURES, OpenBadge, Price, RatesCredit } from './badges';
 import PrivacyLink from './PrivacyLink';
@@ -51,15 +52,16 @@ interface Props {
 }
 
 export default function PlaceView({ place, onBack, standalone, currency = 'both', rates, onCommunityChange }: Props) {
+  const t = useT();
   const toast = useToast();
   // Computed after mount so the server-rendered page and the browser never disagree about "now".
   const [status, setStatus] = useState<OpenStatus | null>(null);
   useEffect(() => {
-    const update = () => setStatus(openStatus(place.hours));
+    const update = () => setStatus(openStatus(place.hours, new Date(), t));
     update();
-    const t = setInterval(update, 60000);
-    return () => clearInterval(t);
-  }, [place.hours]);
+    const timer = setInterval(update, 60000);
+    return () => clearInterval(timer);
+  }, [place.hours, t]);
   const price = parseCharge(place.charge);
   const facts = FEATURES.filter((f) => place.features?.[f.id]);
   const m = metaOf(place.category);
@@ -71,7 +73,7 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
       if (navigator.share) await navigator.share({ title: place.name, url });
       else {
         await navigator.clipboard.writeText(url);
-        toast({ title: 'Link copied', status: 'success', duration: 2000, position: 'top' });
+        toast({ title: t('place.linkCopied'), status: 'success', duration: 2000, position: 'top' });
       }
     } catch { /* user closed the share sheet */ }
   }
@@ -79,7 +81,7 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
   async function copyAddress() {
     try {
       await navigator.clipboard.writeText(place.address!);
-      toast({ title: 'Address copied', status: 'success', duration: 2000, position: 'top' });
+      toast({ title: t('place.addressCopied'), status: 'success', duration: 2000, position: 'top' });
     } catch { /* clipboard blocked */ }
   }
 
@@ -91,10 +93,10 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
       >
         {onBack && (
           <Button
-            onClick={onBack} leftIcon={<BiArrowBack />} size="sm" variant="ghost" color="white" mb={3} ms={-2}
+            onClick={onBack} leftIcon={<BiArrowBack className="flip-rtl" />} size="sm" variant="ghost" color="white" mb={3} ms={-2}
             _hover={{ bg: 'whiteAlpha.300' }}
           >
-            Back to results
+            {t('place.backToResults')}
           </Button>
         )}
         <Flex gap={3} align="flex-start">
@@ -106,7 +108,7 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
               {place.cuisine && (
                 <Badge bg="whiteAlpha.300" color="white" textTransform="capitalize" whiteSpace="normal">{place.cuisine}</Badge>
               )}
-              {place.stars && <Badge bg="whiteAlpha.300" color="white">{place.stars} star</Badge>}
+              {place.stars && <Badge bg="whiteAlpha.300" color="white">{t('card.stars', { n: place.stars })}</Badge>}
             </Flex>
           </Box>
           <SaveButton place={place} color="white" bg="whiteAlpha.300" _hover={{ bg: 'whiteAlpha.500' }} />
@@ -118,11 +120,11 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
           as="a" href={`https://www.openstreetmap.org/directions?to=${place.lat}%2C${place.lng}`} target="_blank"
           rel="noopener noreferrer" leftIcon={<IoNavigate />} size="sm" flexShrink={0}
         >
-          Directions
+          {t('place.directions')}
         </Button>
         {place.phone && (
           <Button as="a" href={`tel:${place.phone.replace(/[^+\d]/g, '')}`} leftIcon={<IoCall />} size="sm" variant="outline" flexShrink={0}>
-            Call
+            {t('place.call')}
           </Button>
         )}
         {wa && (
@@ -130,45 +132,45 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
             as="a" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"
             leftIcon={<IoLogoWhatsapp />} size="sm" variant="outline" flexShrink={0}
           >
-            WhatsApp
+            {t('place.whatsapp')}
           </Button>
         )}
         <AddToListButton place={place} flexShrink={0} />
-        <Button onClick={share} leftIcon={<BiShareAlt />} size="sm" variant="outline" flexShrink={0}>Share</Button>
+        <Button onClick={share} leftIcon={<BiShareAlt />} size="sm" variant="outline" flexShrink={0}>{t('place.share')}</Button>
       </Flex>
 
       <Box px={4} pb={6}>
         {place.address && (
-          <Row icon={IoLocation} label="Address" action={
-            <IconButton aria-label="Copy address" icon={<BiCopy />} size="xs" variant="ghost" onClick={copyAddress} />
+          <Row icon={IoLocation} label={t('place.address')} action={
+            <IconButton aria-label={t('place.copyAddress')} icon={<BiCopy />} size="xs" variant="ghost" onClick={copyAddress} />
           }>{place.address}</Row>
         )}
         {place.hours && (
-          <Row icon={IoTimeOutline} label="Opening hours">
+          <Row icon={IoTimeOutline} label={t('place.hoursLabel')}>
             {status && status.state !== 'unknown' && <Box mb={1}><OpenBadge status={status} /></Box>}
             {place.hours}
           </Row>
         )}
         {price && (
-          <Row icon={IoPricetag} label="Entry price">
+          <Row icon={IoPricetag} label={t('place.entryPrice')}>
             <Price price={price} currency={currency} rates={rates} size="md" />
             <Box mt={1}><RatesCredit /></Box>
           </Row>
         )}
         {facts.length > 0 && (
-          <Row icon={IoCheckmarkCircle} label="Good to know">
+          <Row icon={IoCheckmarkCircle} label={t('place.goodToKnow')}>
             <Flex gap={2} wrap="wrap">
               {facts.map((f) => (
                 <Badge key={f.id} variant="subtle" colorScheme="brand" textTransform="none" display="inline-flex" alignItems="center" gap={1} px={2} py={1} rounded="md">
-                  <Box as={f.icon} /> {f.label}
+                  <Box as={f.icon} /> {t(`feature.${f.id}`)}
                 </Badge>
               ))}
             </Flex>
           </Row>
         )}
-        {place.phone && <Row icon={IoCall} label="Phone"><Link href={`tel:${place.phone.replace(/[^+\d]/g, '')}`}>{place.phone}</Link></Row>}
+        {place.phone && <Row icon={IoCall} label={t('place.phone')}><Link href={`tel:${place.phone.replace(/[^+\d]/g, '')}`}>{place.phone}</Link></Row>}
         {place.website && (
-          <Row icon={IoGlobeOutline} label="Website">
+          <Row icon={IoGlobeOutline} label={t('place.website')}>
             <Link href={safeUrl(place.website)} isExternal rel="noopener noreferrer">
               {place.website.replace(/^https?:\/\//i, '').replace(/\/$/, '')}
             </Link>
@@ -176,7 +178,7 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
         )}
         {!place.address && !place.hours && !place.phone && !place.website && (
           <Text fontSize="sm" color="muted" py={3} borderTopWidth="1px" borderColor="line">
-            OpenStreetMap has no more details for this place yet.
+            {t('place.noDetails')}
           </Text>
         )}
 
@@ -186,13 +188,13 @@ export default function PlaceView({ place, onBack, standalone, currency = 'both'
           <Button
             as={NextLink} href={`/place/${slugOf(place.id)}`} rightIcon={<BiLinkExternal />} size="sm" variant="ghost" mt={2}
           >
-            Open full page
+            {t('place.openFull')}
           </Button>
         )}
         <Text fontSize="xs" color="faint" mt={4}>
-          Place data &copy;{' '}
+          {t('place.dataBy')}{' '}
           <Link href={`https://www.openstreetmap.org/${place.id}`} isExternal rel="noopener noreferrer" textDecoration="underline">
-            OpenStreetMap contributors
+            {t('place.osmContributors')}
           </Link>
         </Text>
         <PrivacyLink mt={1} />

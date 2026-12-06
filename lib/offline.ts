@@ -40,13 +40,6 @@ export function placesFromAreas(areas: SavedArea[], type: Category, box: Box): {
   return { places: [...byId.values()], savedAt };
 }
 
-// "6 Dec 2026", the same for everyone, so the text does not depend on the device's language.
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export function savedOn(iso: string) {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? 'an earlier day' : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-}
-
 export const countPlaces = (a: SavedArea) => CATEGORY_IDS.reduce((n, c) => n + (a.places[c]?.length ?? 0), 0);
 
 // ---- Cache Storage ----

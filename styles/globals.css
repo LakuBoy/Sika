@@ -23,3 +23,7 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Right-to-left languages: the map and its controls keep their layout, arrows point the other way. */
+.leaflet-container { direction: ltr; }
+[dir='rtl'] .flip-rtl { transform: scaleX(-1); }

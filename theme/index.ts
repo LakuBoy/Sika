@@ -5,8 +5,9 @@ import { extendTheme } from '@chakra-ui/react';
 const theme = extendTheme({
   config: { initialColorMode: 'system', useSystemColorMode: false },
   fonts: {
-    heading: "'Plus Jakarta Sans Variable', system-ui, sans-serif",
-    body: "'Plus Jakarta Sans Variable', system-ui, sans-serif",
+    // No Arabic font is downloaded: every phone and computer has one, and it saves mobile data.
+    heading: "'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', Tahoma, sans-serif",
+    body: "'Plus Jakarta Sans Variable', system-ui, 'Segoe UI', Tahoma, sans-serif",
   },
   colors: {
     // Deep teal: calm, trustworthy, passes AA contrast with white text from 600 up.

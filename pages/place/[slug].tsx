@@ -8,11 +8,15 @@ import { BiArrowBack } from 'react-icons/bi';
 import { useColorMode } from '@chakra-ui/react';
 import AccountMenu from '../../components/AccountMenu';
 import ColorModeToggle from '../../components/ColorModeToggle';
+import LanguageMenu from '../../components/LanguageMenu';
 import EmptyState from '../../components/EmptyState';
 import { Logo } from '../../components/icons';
 import { NoMap } from '../../components/low-data';
 import PlaceView from '../../components/PlaceView';
 import { useCurrency, useRates } from '../../lib/hooks';
+import { loadMessages } from '../../lib/i18n/load';
+import type { Messages } from '../../lib/i18n';
+import { useT } from '../../lib/i18n/react';
 import { useLowData } from '../../lib/low-data';
 import { cached, lookupPlace } from '../../lib/osm';
 import type { Place } from '../../lib/types';
@@ -20,7 +24,8 @@ import type { Place } from '../../lib/types';
 const Map = dynamic(() => import('../../components/Map'), { ssr: false, loading: () => <Box height="full" bg="subtle" /> });
 
 // Server-rendered so a shared link shows the name and details in previews and search results.
-export const getServerSideProps: GetServerSideProps<{ place: Place | null }> = async ({ params, res }) => {
+export const getServerSideProps: GetServerSideProps<{ place: Place | null; messages: Messages }> = async ({ params, res, locale }) => {
+  const messages = await loadMessages(locale);
   const slug = params!.slug as string;
   const m = /^(node|way|relation)-(\d{1,15})$/.exec(slug);
   if (!m) return { notFound: true };
@@ -28,26 +33,27 @@ export const getServerSideProps: GetServerSideProps<{ place: Place | null }> = a
     const place = await cached(`l:${slug}`, 3600 * 1000, () => lookupPlace(m[1], m[2]));
     if (!place) return { notFound: true };
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
-    return { props: { place } };
+    return { props: { place, messages } };
   } catch (e) {
     console.error('place lookup failed:', (e as Error).message);
     res.statusCode = 503;
-    return { props: { place: null } };
+    return { props: { place: null, messages } };
   }
 };
 
 const noop = () => {};
 
 export default function PlacePage({ place }: { place: Place | null }) {
+  const t = useT();
   const { colorMode } = useColorMode();
   const [currency] = useCurrency();
   const { rates } = useRates();
   const { low } = useLowData();
   const [mapAsked, setMapAsked] = useState(false);
-  const title = place ? `${place.name} · Sika` : 'Place unavailable · Sika';
+  const title = place ? t('placePage.title', { name: place.name }) : t('placePage.unavailableTitle');
   const description = place
-    ? [place.kind, place.address].filter(Boolean).join(' · ') || 'Place details from OpenStreetMap'
-    : 'Could not load this place right now.';
+    ? [place.kind, place.address].filter(Boolean).join(' · ') || t('placePage.descriptionFallback')
+    : t('placePage.loadFailedMeta');
 
   return (
     <>
@@ -61,10 +67,11 @@ export default function PlacePage({ place }: { place: Place | null }) {
       </Head>
       <Flex direction="column" minH="100dvh">
         <Flex as="header" align="center" justify="space-between" px={4} py={3} bg="surface" borderBottomWidth="1px" borderColor="line">
-          <Button as={NextLink} href="/" leftIcon={<BiArrowBack />} variant="ghost" size="sm">
+          <Button as={NextLink} href="/" leftIcon={<BiArrowBack className="flip-rtl" />} variant="ghost" size="sm">
             <Flex align="center" gap={2}><Logo size={20} /><Text fontWeight={800}>Sika</Text></Flex>
           </Button>
           <Flex gap={2} align="center">
+            <LanguageMenu />
             <ColorModeToggle size="sm" />
             <AccountMenu />
           </Flex>
@@ -87,8 +94,8 @@ export default function PlacePage({ place }: { place: Place | null }) {
             </Box>
           </Flex>
         ) : (
-          <EmptyState kind="error" title="This place could not be loaded" action={{ label: 'Back to the map', onClick: () => { window.location.href = '/'; } }}>
-            The place service is busy. Please try again in a moment.
+          <EmptyState kind="error" title={t('placePage.errorTitle')} action={{ label: t('placePage.backToMap'), onClick: () => { window.location.href = '/'; } }}>
+            {t('placePage.errorBody')}
           </EmptyState>
         )}
       </Flex>

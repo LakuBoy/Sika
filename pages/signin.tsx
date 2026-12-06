@@ -1,15 +1,15 @@
 import { Alert, AlertDescription, AlertIcon, Box, Button, Flex, FormControl, FormLabel, Input, Text } from '@chakra-ui/react';
+import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { getProviders, signIn, useSession } from 'next-auth/react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { IoLogoGoogle } from 'react-icons/io5';
 import PageShell from '../components/PageShell';
+import { loadMessages } from '../lib/i18n/load';
+import { useI18n } from '../lib/i18n/react';
 
-const ERRORS: Record<string, string> = {
-  Verification: 'That sign-in link has expired or was already used. Ask for a new one.',
-  OAuthAccountNotLinked: 'This email already signs in another way. Use the method you used the first time.',
-};
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({ props: { messages: await loadMessages(locale) } });
 
 // Only ever return to a page on this site.
 function safeReturn(url: string | string[] | undefined) {
@@ -23,6 +23,7 @@ function safeReturn(url: string | string[] | undefined) {
 }
 
 export default function SignIn() {
+  const { t } = useI18n();
   const router = useRouter();
   const { status } = useSession();
   // undefined: loading
@@ -47,18 +48,16 @@ export default function SignIn() {
 
   return (
     <>
-      <Head><title>Sign in · Sika</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
+      <Head><title>{t('signin.pageTitle')}</title><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
       <PageShell>
         <Box>
-          <Text as="h1" fontSize="2xl" fontWeight={800}>Sign in</Text>
-          <Text color="muted" mt={1}>
-            Sign in to save places, write reviews and confirm what is still open. You can browse without an account.
-          </Text>
+          <Text as="h1" fontSize="2xl" fontWeight={800}>{t('signin.title')}</Text>
+          <Text color="muted" mt={1}>{t('signin.intro')}</Text>
         </Box>
 
         {error && (
           <Alert status="error" rounded="lg" fontSize="sm">
-            <AlertIcon /><AlertDescription>{ERRORS[error as string] || 'Sign-in did not work. Please try again.'}</AlertDescription>
+            <AlertIcon /><AlertDescription>{error === 'Verification' ? t('signin.errVerification') : error === 'OAuthAccountNotLinked' ? t('signin.errNotLinked') : t('signin.errGeneric')}</AlertDescription>
           </Alert>
         )}
 
@@ -66,26 +65,26 @@ export default function SignIn() {
           <Alert status="success" rounded="lg" fontSize="sm">
             <AlertIcon />
             <AlertDescription>
-              Your sign-in link is ready. In this development version it is printed in the server log.
+              {t('signin.linkReady')}
             </AlertDescription>
           </Alert>
         ) : (
           <Flex direction="column" gap={4} bg="surface" p={5} rounded="card" shadow="card">
             {providers?.google && (
               <Button leftIcon={<IoLogoGoogle />} variant="outline" borderColor="line" onClick={() => signIn('google', { callbackUrl })}>
-                Continue with Google
+                {t('signin.google')}
               </Button>
             )}
             {providers?.email && (
               <form onSubmit={sendLink}>
                 <FormControl isRequired>
-                  <FormLabel fontSize="sm">Email address</FormLabel>
+                  <FormLabel fontSize="sm">{t('signin.email')}</FormLabel>
                   <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </FormControl>
-                <Button type="submit" width="full" mt={3} isLoading={busy}>Get a sign-in link</Button>
+                <Button type="submit" width="full" mt={3} isLoading={busy}>{t('signin.sendLink')}</Button>
               </form>
             )}
-            {none && <Text fontSize="sm" color="muted">Sign-in is not set up on this server yet.</Text>}
+            {none && <Text fontSize="sm" color="muted">{t('signin.notSetUp')}</Text>}
           </Flex>
         )}
       </PageShell>

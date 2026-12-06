@@ -5,6 +5,7 @@ import { FeatureIcons, OpenBadge, Price } from './badges';
 import { ConfirmedLine, Stars } from './community';
 import { SaveButton } from './Favorites';
 import { CategoryTile } from './icons';
+import { useT } from '../lib/i18n/react';
 import type { CurrencyChoice, ListPlace, Rates } from '../lib/types';
 
 // Compact list card: what people scan. (Photos arrive later.)
@@ -17,8 +18,9 @@ interface Props {
 }
 
 export default function PlaceCard({ place, selected, onSelect, currency, rates }: Props) {
+  const t = useT();
   const { summary } = place;
-  const km = place.km < 1 ? `${Math.round(place.km * 1000)} m` : `${place.km.toFixed(1)} km`;
+  const km = place.km < 1 ? t('card.distanceM', { n: Math.round(place.km * 1000) }) : t('card.distanceKm', { n: place.km.toFixed(1) });
   return (
     <Box
       as="article" role="button" tabIndex={0} aria-pressed={selected} onClick={onSelect}
@@ -47,7 +49,7 @@ export default function PlaceCard({ place, selected, onSelect, currency, rates }
           <Flex gap={1.5} mt={1} wrap="wrap">
             <Badge colorScheme="brand" textTransform="capitalize">{place.kind}</Badge>
             {place.cuisine && <Badge colorScheme="orange" textTransform="capitalize" whiteSpace="normal">{place.cuisine}</Badge>}
-            {place.stars && <Badge colorScheme="yellow">{place.stars} star</Badge>}
+            {place.stars && <Badge colorScheme="yellow">{t('card.stars', { n: place.stars })}</Badge>}
           </Flex>
           {place.address && (
             <Flex align="center" gap={1.5} mt={2} color="muted" fontSize="sm" minW={0}>
@@ -64,7 +66,7 @@ export default function PlaceCard({ place, selected, onSelect, currency, rates }
             <Text mt={1} fontSize="xs" fontWeight={700} color="primary">✓ {place.fit.match.join(' · ')}</Text>
           )}
           {place.fit && place.fit.unknown.length > 0 && (
-            <Text mt={1} fontSize="xs" color="muted">Not confirmed: {place.fit.unknown.join(', ')}</Text>
+            <Text mt={1} fontSize="xs" color="muted">{t('card.notConfirmed', { list: place.fit.unknown.join(', ') })}</Text>
           )}
           <Box mt={1}><ConfirmedLine summary={summary} /></Box>
           {place.price && <Box mt={1}><Price price={place.price} currency={currency} rates={rates} /></Box>}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { areaId, countPlaces, overlaps, placesFromAreas, savedOn, type SavedArea } from '../lib/offline';
+import { formatDate } from '../lib/i18n';
+import { areaId, countPlaces, overlaps, placesFromAreas, type SavedArea } from '../lib/offline';
 import type { Place } from '../lib/types';
 
 const place = (id: string, lat: number, lng: number): Place => ({
@@ -45,7 +46,8 @@ describe('saved areas', () => {
 
   it('counts places and writes dates the same everywhere', () => {
     expect(countPlaces(A)).toBe(2);
-    expect(savedOn('2026-12-06T23:30:00Z')).toBe('6 Dec 2026');
-    expect(savedOn('nonsense')).toBe('an earlier day');
+    expect(formatDate('en', '2026-12-06T23:30:00Z', '?')).toBe('6 Dec 2026');
+    expect(formatDate('ar', '2026-12-06T23:30:00Z', '?')).toMatch(/2026/);
+    expect(formatDate('en', 'nonsense', 'an earlier day')).toBe('an earlier day');
   });
 });

@@ -4,8 +4,10 @@ import { Box, Button, Flex, Input, Spinner, Tag, TagCloseButton, TagLabel, Text 
 import NextLink from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { IoCalendarOutline, IoSparklesOutline } from 'react-icons/io5';
-import { MAX_QUESTION, NEEDS, type AskFilters } from '../lib/ask';
+import { MAX_QUESTION, needLabel, type AskFilters } from '../lib/ask';
 import { api } from '../lib/community-client';
+import type { MessageKey } from '../lib/i18n';
+import { useI18n } from '../lib/i18n/react';
 
 interface Answer {
   filters: AskFilters;
@@ -13,6 +15,7 @@ interface Answer {
 }
 
 export function useAsk(onAnswer: (answer: Answer) => void) {
+  const { t, error: serverError } = useI18n();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
@@ -54,7 +57,7 @@ export function useAsk(onAnswer: (answer: Answer) => void) {
       });
       const body = await res.json().catch(() => ({}));
       if (current.current !== controller) return;
-      if (!res.ok) throw new Error(body.error || 'Ask could not answer. Try again.');
+      if (!res.ok) throw new Error(serverError(body.error || t('ask.failed')));
       setAnswer(body);
       onAnswer(body);
     } catch (e) {
@@ -70,6 +73,7 @@ export function useAsk(onAnswer: (answer: Answer) => void) {
 }
 
 export function AskBar({ ask }: { ask: ReturnType<typeof useAsk> }) {
+  const { t } = useI18n();
   const { enabled, open, setOpen, text, setText, busy, error, answer, submit, cancel, clear, change } = ask;
   if (!enabled) return null;
   const f = answer?.filters;
@@ -78,23 +82,23 @@ export function AskBar({ ask }: { ask: ReturnType<typeof useAsk> }) {
     return (
       <Flex px={3} pt={2} gap={2}>
         <Button size="sm" flex={1} variant="outline" borderColor="line" leftIcon={<IoSparklesOutline />} onClick={() => setOpen(true)}>
-          Ask for what you want
+          {t('ask.cta')}
         </Button>
         <Button as={NextLink} href="/plan" size="sm" flexShrink={0} variant="outline" borderColor="line" leftIcon={<IoCalendarOutline />}>
-          Plan a trip
+          {t('ask.plan')}
         </Button>
       </Flex>
     );
   }
 
   const parts = f ? [
-    ...(f.openNow ? [{ key: 'open', label: 'Open now', remove: () => change({ openNow: false }) }] : []),
+    ...(f.openNow ? [{ key: 'open', label: t('filter.open'), remove: () => change({ openNow: false }) }] : []),
     ...f.needs.map((id) => ({
-      key: id, label: NEEDS.find((n) => n.id === id)!.label, remove: () => change({ needs: f.needs.filter((x) => x !== id) }),
+      key: id, label: needLabel(id, t), remove: () => change({ needs: f.needs.filter((x) => x !== id) }),
     })),
-    ...(f.cuisine ? [{ key: 'cuisine', label: `${f.cuisine} food`, remove: () => change({ cuisine: null }) }] : []),
+    ...(f.cuisine ? [{ key: 'cuisine', label: t('ask.cuisine', { cuisine: f.cuisine }), remove: () => change({ cuisine: null }) }] : []),
     ...(f.maxPriceUGX
-      ? [{ key: 'price', label: `Up to UGX ${f.maxPriceUGX.toLocaleString('en-US')}`, remove: () => change({ maxPriceUGX: null }) }]
+      ? [{ key: 'price', label: t('ask.maxPrice', { amount: f.maxPriceUGX.toLocaleString('en-US') }), remove: () => change({ maxPriceUGX: null }) }]
       : []),
   ] : [];
 
@@ -108,12 +112,12 @@ export function AskBar({ ask }: { ask: ReturnType<typeof useAsk> }) {
       <Flex as="form" onSubmit={send} gap={2}>
         <Input
           size="sm" rounded="pill" bg="surface" borderColor="line" value={text} maxLength={MAX_QUESTION}
-          onChange={(e) => setText(e.target.value)} aria-label="Ask for what you want"
-          placeholder="e.g. vegetarian dinner in Ntinda, open now" autoFocus={!answer}
+          onChange={(e) => setText(e.target.value)} aria-label={t('ask.cta')}
+          placeholder={t('ask.placeholder')} autoFocus={!answer}
         />
-        <Button type="submit" size="sm" flexShrink={0} isDisabled={busy || text.trim().length < 3}>Ask</Button>
+        <Button type="submit" size="sm" flexShrink={0} isDisabled={busy || text.trim().length < 3}>{t('ask.send')}</Button>
         <Button size="sm" flexShrink={0} variant="ghost" onClick={() => { clear(); setText(''); setOpen(false); }}>
-          Close
+          {t('common.close')}
         </Button>
       </Flex>
 
@@ -121,8 +125,8 @@ export function AskBar({ ask }: { ask: ReturnType<typeof useAsk> }) {
         {busy && (
           <Flex align="center" gap={2} mt={2}>
             <Spinner size="sm" color="primary" />
-            <Text flex={1}>Working it out. This can take a minute or more.</Text>
-            <Button size="xs" variant="ghost" onClick={cancel}>Cancel</Button>
+            <Text flex={1}>{t('ask.working')}</Text>
+            <Button size="xs" variant="ghost" onClick={cancel}>{t('common.cancel')}</Button>
           </Flex>
         )}
         {error && !busy && <Text mt={2} color="red.600" _dark={{ color: 'red.300' }}>{error}</Text>}
@@ -137,15 +141,15 @@ export function AskBar({ ask }: { ask: ReturnType<typeof useAsk> }) {
                 {parts.map((p) => (
                   <Tag key={p.key} rounded="pill" colorScheme="brand">
                     <TagLabel textTransform="capitalize">{p.label}</TagLabel>
-                    <TagCloseButton aria-label={`Remove ${p.label}`} onClick={p.remove} />
+                    <TagCloseButton aria-label={t('ask.removeLabel', { label: p.label })} onClick={p.remove} />
                   </Tag>
                 ))}
               </Flex>
             )}
             {f.cannotCheck.length > 0 && (
-              <Text color="muted" mt={1} dir="auto">We cannot check: {f.cannotCheck.join(', ')}.</Text>
+              <Text color="muted" mt={1} dir="auto">{t('ask.cannotCheck', { list: f.cannotCheck.join(', ') })}</Text>
             )}
-            <Text color="faint" fontSize="xs" mt={1}>AI read your request and can get it wrong. Remove anything you did not ask for.</Text>
+            <Text color="faint" fontSize="xs" mt={1}>{t('ask.aiNote')}</Text>
           </Box>
         )}
       </Box>

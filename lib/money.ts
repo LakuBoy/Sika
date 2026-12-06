@@ -1,4 +1,6 @@
 // Prices are shown in UGX, USD or both. Every converted number is approximate and labelled so.
+import type { Translate } from './i18n';
+import { tEn } from './i18n/english';
 import type { CurrencyChoice, Price, Rates } from './types';
 
 export const FALLBACK_RATES: Rates = { UGX: 3700 }; // only used when the live feed has never answered
@@ -27,7 +29,7 @@ function show(amount: number, cur: string) {
 
 // price: { amount, currency } as quoted by the venue. display: 'ugx' | 'usd' | 'both'.
 // Returns { main, extra } where extra is the approximate second figure (or '').
-export function formatPrice(price: Price | null | undefined, display: CurrencyChoice = 'both', rates?: Rates) {
+export function formatPrice(price: Price | null | undefined, display: CurrencyChoice = 'both', rates?: Rates, t: Translate = tEn) {
   if (!price || !(price.amount >= 0)) return null;
   const cur = (price.currency || 'UGX').toUpperCase();
   const mine = show(price.amount, cur);
@@ -36,11 +38,11 @@ export function formatPrice(price: Price | null | undefined, display: CurrencyCh
   if (wanted === cur) return { main: mine, extra: '' };
   if (wanted) {
     const v = convert(price.amount, cur, wanted, rates);
-    return v == null ? { main: mine, extra: '' } : { main: `about ${show(v, wanted)}`, extra: `quoted ${mine}` };
+    return v == null ? { main: mine, extra: '' } : { main: t('price.about', { amount: show(v, wanted) }), extra: t('price.quoted', { amount: mine }) };
   }
   const other = cur === 'UGX' ? 'USD' : 'UGX';
   const v = convert(price.amount, cur, other, rates);
-  return { main: mine, extra: v == null ? '' : `about ${show(v, other)}` };
+  return { main: mine, extra: v == null ? '' : t('price.about', { amount: show(v, other) }) };
 }
 
 // Read a price out of an OSM "charge" tag such as "5000 UGX", "$10" or "10 USD".

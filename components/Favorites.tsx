@@ -7,6 +7,7 @@ import { signIn, useSession } from 'next-auth/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IoHeart, IoHeartOutline } from 'react-icons/io5';
 import { api } from '../lib/community-client';
+import { useI18n } from '../lib/i18n/react';
 import { clearFavorites, readFavorites, writeFavorites } from '../lib/offline';
 import type { Favorite, Place, SavedList } from '../lib/types';
 
@@ -47,6 +48,7 @@ const withList = (id: number, change: (list: SavedList) => SavedList) => (s: Sta
 const without = (ids: string[], placeId: string) => ids.filter((x) => x !== placeId);
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
+  const { t, error: serverError } = useI18n();
   const { data: session, status } = useSession();
   const userId = session?.user?.id;
   const [state, setState] = useState<State>(EMPTY);
@@ -91,8 +93,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   }, [userId, status]);
 
   const fail = useCallback((e: unknown) => {
-    toast({ title: (e as Error).message, status: 'error', duration: 4000, position: 'top' });
-  }, [toast]);
+    toast({ title: serverError((e as Error).message), status: 'error', duration: 4000, position: 'top' });
+  }, [toast, serverError]);
 
   // Shows the change at once and puts it back if the server refuses.
   const save = useCallback(async (item: Favorite) => {
@@ -189,13 +191,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       <AlertDialog isOpen={!!asking} onClose={() => setAsking(null)} leastDestructiveRef={keepRef} isCentered>
         <AlertDialogOverlay>
           <AlertDialogContent mx={4} bg="surface">
-            <AlertDialogHeader>Remove from saved places?</AlertDialogHeader>
+            <AlertDialogHeader>{t('favorites.removeTitle')}</AlertDialogHeader>
             <AlertDialogBody wordBreak="break-word">
-              {asking && `${asking.item.name} is on ${asking.listNames.length === 1 ? 'this list' : 'these lists'}: ${asking.listNames.join(', ')}. Removing it takes it off ${asking.listNames.length === 1 ? 'that list' : 'those lists'} too.`}
+              {asking && t('favorites.onList', { n: asking.listNames.length, name: asking.item.name, lists: asking.listNames.join(', ') })}
             </AlertDialogBody>
             <AlertDialogFooter gap={2}>
-              <Button ref={keepRef} variant="ghost" onClick={() => setAsking(null)}>Keep it</Button>
-              <Button colorScheme="red" onClick={() => { remove(asking!.item); setAsking(null); }}>Remove</Button>
+              <Button ref={keepRef} variant="ghost" onClick={() => setAsking(null)}>{t('favorites.keep')}</Button>
+              <Button colorScheme="red" onClick={() => { remove(asking!.item); setAsking(null); }}>{t('favorites.remove')}</Button>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialogOverlay>
@@ -207,11 +209,12 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 export function SaveButton(
   { place, ...props }: Omit<IconButtonProps, 'aria-label'> & { place: Saveable & { id: string } },
 ) {
+  const { t } = useI18n();
   const { ids, toggle } = useFavorites();
   const on = ids.has(place.id);
   return (
     <IconButton
-      aria-label={on ? `Remove ${place.name} from saved places` : `Save ${place.name}`} aria-pressed={on}
+      aria-label={on ? t('favorites.removeLabel', { name: place.name }) : t('favorites.saveLabel', { name: place.name })} aria-pressed={on}
       icon={on ? <IoHeart size={20} /> : <IoHeartOutline size={20} />} variant="ghost" size="sm" rounded="full"
       onClick={(e) => { e.stopPropagation(); toggle(place); }}
       onKeyDown={(e) => e.stopPropagation()}

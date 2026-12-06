@@ -1,4 +1,5 @@
 import { Badge, Box, Button, Flex, Link, Spinner, Text, useToast, type ButtonProps } from '@chakra-ui/react';
+import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import NextLink from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -7,7 +8,11 @@ import { Stars } from '../components/community';
 import PageShell from '../components/PageShell';
 import { REPORT_REASONS } from '../lib/community';
 import { api } from '../lib/community-client';
+import { loadMessages } from '../lib/i18n/load';
 import type { FileTotals, ReportedItem, Reports } from '../lib/types';
+
+// Staff only, so it stays in English. The page frame still needs the wording of the chosen language.
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({ props: { messages: await loadMessages(locale) } });
 
 const reasonText = (reasons: string[]) => REPORT_REASONS
   .map((r) => [r.label, reasons.filter((x) => x === r.id).length] as const)

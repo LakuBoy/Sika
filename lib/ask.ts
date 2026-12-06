@@ -1,22 +1,25 @@
 // "Ask": a sentence becomes search filters, and ordinary code matches places against them.
 // The model only fills in the filters. It never names, ranks or describes a place.
-import { LOCAL_FACTS } from './community';
 import { convert } from './money';
+import { LOCAL_FACTS } from './community';
+import type { MessageKey, Translate } from './i18n';
+import { tEn } from './i18n/english';
 import type { Category, FeatureId, ListPlace, Rates } from './types';
 
 export const MAX_QUESTION = 200;
-const fact = (id: string) => LOCAL_FACTS.find((f) => f.id === id)!;
-
 // What can be asked for. `osm` ones may be answered by the map data as well as by visitors.
-export const NEEDS: { id: string; label: string; osm?: FeatureId; only?: Category[] }[] = [
-  { id: 'wifi', label: 'Wi-Fi', osm: 'wifi' },
-  { id: 'wheelchair', label: 'Wheelchair access', osm: 'wheelchair' },
-  { id: 'takeaway', label: 'Takeaway', osm: 'takeaway', only: ['restaurants'] },
-  { id: 'outdoor', label: 'Outdoor seating', osm: 'outdoor', only: ['restaurants'] },
-  { id: 'cards', label: 'Pays by card', osm: 'cards' },
+export const NEEDS: { id: string; osm?: FeatureId; only?: Category[] }[] = [
+  { id: 'wifi', osm: 'wifi' },
+  { id: 'wheelchair', osm: 'wheelchair' },
+  { id: 'takeaway', osm: 'takeaway', only: ['restaurants'] },
+  { id: 'outdoor', osm: 'outdoor', only: ['restaurants'] },
+  { id: 'cards', osm: 'cards' },
   ...['mobile_money', 'cash_only', 'generator', 'safe_parking', 'boda_access', 'safe_after_dark', 'english_menu', 'vegetarian']
-    .map((id) => ({ id, label: fact(id).label, only: fact(id).only })),
+    .map((id) => ({ id, only: LOCAL_FACTS.find((f) => f.id === id)!.only })),
 ];
+
+// The name of a wish, in the visitor's language. Map features and visitor facts keep their own lists of names.
+export const needLabel = (id: string, t: Translate = tEn) => t((NEEDS.find((n) => n.id === id)?.osm ? `feature.${id}` : `fact.${id}`) as MessageKey);
 
 export interface AskFilters {
   category: Category;
@@ -51,7 +54,7 @@ const QUALITIES = /\b(quiet|cheap|affordable|romantic|clean|friendly|family frie
 // words are in the question and are not already covered by a feature that was understood.
 export function unchecked(listed: string[], question: string, needs: string[]) {
   const asked = ` ${words(question)} `;
-  const covered = NEEDS.filter((n) => needs.includes(n.id)).map((n) => ` ${words(n.label)} ${words(n.id)} `);
+  const covered = NEEDS.filter((n) => needs.includes(n.id)).map((n) => ` ${words(needLabel(n.id))} ${words(n.id)} `);
   const kept = [...listed, ...(words(question).match(QUALITIES) || [])]
     .map((entry) => words(text(entry, 40) || '').replace(/ (places?|spots?)$/, ''))
     .filter((entry) => {
@@ -103,15 +106,15 @@ function priceAnswer(place: ListPlace, max: number, rates?: Rates): Answer {
 }
 
 // null when the place is known not to fit.
-export function fitOf(place: ListPlace, f: AskFilters, rates?: Rates): Fit | null {
+export function fitOf(place: ListPlace, f: AskFilters, rates?: Rates, t: Translate = tEn): Fit | null {
   const answers: [string, Answer][] = [];
   if (f.openNow) {
     const { state } = place.status;
-    answers.push(['Open now', state === 'open' ? 'yes' : state === 'closed' ? 'no' : 'unknown']);
+    answers.push([t('filter.open'), state === 'open' ? 'yes' : state === 'closed' ? 'no' : 'unknown']);
   }
-  f.needs.forEach((id) => answers.push([NEEDS.find((n) => n.id === id)!.label, needAnswer(place, id)]));
-  if (f.cuisine) answers.push([`${f.cuisine} food`, cuisineAnswer(place, f.cuisine)]);
-  if (f.maxPriceUGX) answers.push(['price within budget', priceAnswer(place, f.maxPriceUGX, rates)]);
+  f.needs.forEach((id) => answers.push([needLabel(id, t), needAnswer(place, id)]));
+  if (f.cuisine) answers.push([t('ask.cuisine', { cuisine: f.cuisine }), cuisineAnswer(place, f.cuisine)]);
+  if (f.maxPriceUGX) answers.push([t('ask.fitPrice'), priceAnswer(place, f.maxPriceUGX, rates)]);
   if (answers.some(([, a]) => a === 'no')) return null;
   return {
     match: answers.filter(([, a]) => a === 'yes').map(([label]) => label),
@@ -120,10 +123,10 @@ export function fitOf(place: ListPlace, f: AskFilters, rates?: Rates): Fit | nul
 }
 
 // Most confirmed first, then fewest unknowns, then nearest.
-export function rankForAsk(places: ListPlace[], f: AskFilters, rates?: Rates): ListPlace[] {
+export function rankForAsk(places: ListPlace[], f: AskFilters, rates?: Rates, t: Translate = tEn): ListPlace[] {
   return places
     .flatMap((p) => {
-      const fit = fitOf(p, f, rates);
+      const fit = fitOf(p, f, rates, t);
       return fit ? [{ ...p, fit }] : [];
     })
     .sort((a, b) => b.fit.match.length - a.fit.match.length || a.fit.unknown.length - b.fit.unknown.length || a.km - b.km);
