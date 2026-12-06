@@ -5,6 +5,7 @@ import type { Category, CurrencyChoice, ListPlace, Rates } from '../lib/types';
 import EmptyState from './EmptyState';
 import { LOCAL_FACTS } from '../lib/community';
 import { FEATURES, RatesCredit } from './badges';
+import { LowDataNotice, LowDataToggle } from './low-data';
 import PrivacyLink from './PrivacyLink';
 import PlaceCard from './PlaceCard';
 
@@ -54,11 +55,13 @@ interface Props {
   askBar?: ReactNode;
   asked?: boolean; // the list is ranked for an "Ask" answer
   clearAsk?: () => void;
+  onShowMap?: () => void; // set while low-data mode keeps the map away
+  onLocate?: () => void; // set on phones, where the round location button needs the map
 }
 
 export default function List({
   places, total, status, notice, onDismissNotice, selectedId, onSelect, onRetry, type,
-  filters, toggleFilter, clearFilters, currency, setCurrency, rates, askBar, asked, clearAsk,
+  filters, toggleFilter, clearFilters, currency, setCurrency, rates, askBar, asked, clearAsk, onShowMap, onLocate,
 }: Props) {
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -88,24 +91,30 @@ export default function List({
         </Select>
       </Flex>
 
-      <Flex gap={2} px={3} pb={2} overflowX="auto" sx={{ scrollbarWidth: 'none' }} role="group" aria-label="Filters">
-        {([
-          { id: 'open', label: 'Open now' },
-          ...FEATURES.filter((f) => !f.only || f.only.includes(type)),
-          ...LOCAL_FACTS.filter((f) => f.chip).map((f) => ({ id: f.id, label: f.chip! })),
-        ] as FilterChip[]).map((f) => {
-          const on = !!filters[f.id];
-          return (
-            <Button
-              key={f.id} size="xs" flexShrink={0} rounded="pill" aria-pressed={on} onClick={() => toggleFilter(f.id)}
-              leftIcon={f.icon ? <f.icon /> : undefined} variant={on ? 'solid' : 'outline'}
-              bg={on ? undefined : 'surface'} borderColor="line"
-            >
-              {f.label}
-            </Button>
-          );
-        })}
+      <Flex gap={2} px={3} pb={2} overflowX="auto" sx={{ scrollbarWidth: 'none' }} align="center" flexShrink={0}>
+        <LowDataToggle />
+        <Box w="1px" h="18px" bg="line" flexShrink={0} aria-hidden />
+        <Flex gap={2} role="group" aria-label="Filters">
+          {([
+            { id: 'open', label: 'Open now' },
+            ...FEATURES.filter((f) => !f.only || f.only.includes(type)),
+            ...LOCAL_FACTS.filter((f) => f.chip).map((f) => ({ id: f.id, label: f.chip! })),
+          ] as FilterChip[]).map((f) => {
+            const on = !!filters[f.id];
+            return (
+              <Button
+                key={f.id} size="xs" flexShrink={0} rounded="pill" aria-pressed={on} onClick={() => toggleFilter(f.id)}
+                leftIcon={f.icon ? <f.icon /> : undefined} variant={on ? 'solid' : 'outline'}
+                bg={on ? undefined : 'surface'} borderColor="line"
+              >
+                {f.label}
+              </Button>
+            );
+          })}
+        </Flex>
       </Flex>
+
+      <LowDataNotice onShowMap={onShowMap} onLocate={onLocate} />
 
       {notice && (
         <Alert status="info" fontSize="sm" py={2} mx={3} mb={2} rounded="lg" width="auto">
@@ -140,7 +149,8 @@ export default function List({
         )}
         {showEmpty && !status.error && !((filtered || asked) && total > 0) && (
           <EmptyState kind="empty" title="Nothing mapped here yet">
-            Move the map, zoom out a little, or search another area. OpenStreetMap coverage varies by area.
+            {onShowMap ? 'Search a town or a landmark, or show the map and move around.' : 'Move the map, zoom out a little, or search another area.'}
+            {' '}OpenStreetMap coverage varies by area.
           </EmptyState>
         )}
 

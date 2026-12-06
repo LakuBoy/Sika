@@ -4,11 +4,13 @@ import type { AppProps } from 'next/app';
 import { SessionProvider } from 'next-auth/react';
 import '../styles/globals.css';
 import { FavoritesProvider } from '../components/Favorites';
+import { LowDataStyle } from '../components/low-data';
 import theme from '../theme';
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   return (
     <ChakraProvider theme={theme}>
+      <LowDataStyle />
       <SessionProvider session={pageProps.session}>
         <FavoritesProvider>
           <Component {...pageProps} />

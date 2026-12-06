@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  SLOTS, addDays, buildPlan, candidates, cleanTrip, daysIn, decodeTrip, encodeTrip, hoursAt, unmatched, type Choices,
-} from '../lib/trip';
+import { SLOTS, addDays, buildPlan, candidates, daysIn, decodeTrip, encodeTrip, hoursAt, unmatched, type Choices } from '../lib/trip';
+import { cleanTrip } from '../lib/trip-parse';
 import type { Place } from '../lib/types';
 
 const place = (id: number, over: Partial<Place> = {}): Place => ({

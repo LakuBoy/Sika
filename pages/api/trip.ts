@@ -2,7 +2,7 @@
 // POST /api/trip { q } : what was asked for, and where. The browser then builds the days.
 import { askForTrip } from '../../lib/ai';
 import { aiRoute, centerOf } from '../../lib/server/ai-route';
-import { cleanTrip } from '../../lib/trip';
+import { cleanTrip } from '../../lib/trip-parse';
 
 export default aiRoute(
   'trip',

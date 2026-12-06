@@ -1,4 +1,5 @@
-import { MAX_LISTS, schemas } from '../../../lib/community';
+import { MAX_LISTS } from '../../../lib/community';
+import { schemas } from '../../../lib/community-schemas';
 import { ApiError, limit, parse, route } from '../../../lib/server/api';
 import { sql } from '../../../lib/server/db';
 import { requireList, uniqueName } from '../../../lib/server/saved';

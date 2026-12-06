@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { askSchema, cleanFilters, fitOf, inRegion, pickArea, rankForAsk, type AskFilters } from '../lib/ask';
+import { fitOf, inRegion, pickArea, rankForAsk, type AskFilters } from '../lib/ask';
+import { askSchema, cleanFilters } from '../lib/ask-parse';
 import { lacksOf } from '../lib/osm';
 import { addressOf, visitorKey } from '../lib/server/ask-limit';
 import type { ListPlace } from '../lib/types';

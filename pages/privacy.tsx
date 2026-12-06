@@ -6,7 +6,7 @@ import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 import PageShell from '../components/PageShell';
 
-const UPDATED = '3 December 2026';
+const UPDATED = '6 December 2026';
 // Public details, read when the app is built.
 const OPERATOR = process.env.NEXT_PUBLIC_OPERATOR_NAME;
 const CONTACT = process.env.NEXT_PUBLIC_PRIVACY_EMAIL;
@@ -59,7 +59,7 @@ export default function Privacy() {
               Our server and the company that hosts it can receive your IP address, browser details and the pages and
               requests you make. These requests can include your search words and the map area.
             </ListItem>
-            <ListItem>Your currency choice and light or dark mode are saved in your browser.</ListItem>
+            <ListItem>Your currency, low-data and light or dark choices are saved in your browser.</ListItem>
           </Items>
         </Section>
 
@@ -153,8 +153,8 @@ export default function Privacy() {
         <Section title="Cookies and browser storage">
           <Text>
             We use cookies to keep you signed in and to protect sign-in. A sign-in expires after about 30 days without
-            use. Your browser also stores your currency and light or dark choice. Our app includes no advertising or
-            analytics tracking.
+            use. Your browser also stores your currency, low-data and light or dark choices. Our app includes no
+            advertising or analytics tracking.
           </Text>
         </Section>
 

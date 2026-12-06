@@ -1,4 +1,4 @@
-import { schemas } from '../../../lib/community';
+import { schemas } from '../../../lib/community-schemas';
 import { ApiError, limit, parse, route } from '../../../lib/server/api';
 import { sql } from '../../../lib/server/db';
 

@@ -1,8 +1,10 @@
 // Server only. One door to the AI, so the provider can be changed without touching the app.
 // Only Ollama exists so far. A hosted provider will be added before launch: update pages/privacy.tsx then.
 import { z } from 'zod';
-import { NEEDS, filtersShape } from '../ask';
-import { INTERESTS, tripShape } from '../trip';
+import { NEEDS } from '../ask';
+import { filtersShape } from '../ask-parse';
+import { INTERESTS } from '../trip';
+import { tripShape } from '../trip-parse';
 import { ollama, ollamaModel } from './ollama';
 
 // In development Ollama is used unless something else is set. In production it must be asked for.

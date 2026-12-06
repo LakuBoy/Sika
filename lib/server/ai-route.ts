@@ -4,7 +4,8 @@
 //   POST { q } : the answer
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { aiEnabled, aiModel } from '../ai';
-import { askSchema, pickArea } from '../ask';
+import { pickArea } from '../ask';
+import { askSchema } from '../ask-parse';
 import { cached, searchPlace } from '../osm';
 import { ApiError, parse } from './api';
 import { addressOf, limitAsk, visitorKey } from './ask-limit';

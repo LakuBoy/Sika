@@ -42,7 +42,7 @@ npm run dev -- -p 3100         # http://localhost:3100
   outside service, cookie or tracking. It has not had a legal review.
 - `/account` has saved places, the display name and account deletion (which removes all their data).
 - API routes share one wrapper (`lib/server/api.ts`): same-origin check, sign-in, Zod validation and
-  per-user rate limits. Rules shared with the browser are in `lib/community.ts`.
+  per-user rate limits. Rules shared with the browser are in `lib/community.ts`, their checks in `lib/community-schemas.ts`.
 - Place ids are checked for format only, not for whether the place exists in OpenStreetMap.
 
 Needs Node 20.9 or newer. `npm run build` then `npm start` for production.
@@ -73,6 +73,17 @@ fit are left out. Missing information is shown as "Not confirmed".
 rules (`lib/trip.ts`) choose real places, skip those known to be closed at that time and keep stops near each
 other. Distances are straight lines, not travel times. A share link (`/plan?d=...&p=...`) holds only the start
 date and place ids, and opens without any AI. It uses the same setup and limits as Ask.
+
+## Installing and low data
+
+- Browsers can install Sika as an app (`public/manifest.webmanifest`; on a live site this needs https). It does
+  not work offline yet.
+- "Low data" (first button above the list) downloads no map images or review photos until asked, and turns
+  animations off. The list covers the area around Kampala, your location or the place you searched for.
+- It is on by itself when the browser reports data saving (not every browser does). The choice is kept in the
+  browser (`lib/low-data.ts`).
+- Pages import `lib/community.ts`, `lib/ask.ts` and `lib/trip.ts`, which have no Zod. The Zod checks are in
+  `lib/community-schemas.ts`, `lib/ask-parse.ts` and `lib/trip-parse.ts`, for the server and tests.
 
 ## Fly mode
 

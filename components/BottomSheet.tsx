@@ -20,10 +20,11 @@ interface Props {
   snap: Snap;
   setSnap: (snap: Snap) => void;
   onCovered?: (pixels: number) => void;
+  still?: boolean; // low-data mode: move without animation
   children: ReactNode;
 }
 
-export default function BottomSheet({ snap, setSnap, onCovered, children }: Props) {
+export default function BottomSheet({ snap, setSnap, onCovered, still, children }: Props) {
   const [vh, setVh] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   const controls = useDragControls();
   const y = useMotionValue(0);
@@ -38,8 +39,10 @@ export default function BottomSheet({ snap, setSnap, onCovered, children }: Prop
   const visible = { peek: PEEK, half: Math.round(vh * 0.5), full };
   const offset = (s: Snap) => full - visible[s];
 
+  const slide = (to: number) => animate(y, to, still ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 42 });
+
   useEffect(() => {
-    animate(y, offset(snap), { type: 'spring', stiffness: 420, damping: 42 });
+    slide(offset(snap));
     onCovered?.(visible[snap]);
   }, [snap, vh]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -49,7 +52,7 @@ export default function BottomSheet({ snap, setSnap, onCovered, children }: Prop
       Math.abs(offset(s) - target) < Math.abs(offset(best) - target) ? s : best
     ), 'half' as Snap);
     setSnap(closest);
-    animate(y, offset(closest), { type: 'spring', stiffness: 420, damping: 42 });
+    slide(offset(closest));
   }
 
   return (
